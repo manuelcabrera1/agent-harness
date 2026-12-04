@@ -29,15 +29,11 @@ Record the size baseline: `git diff --shortstat <base>` plus the line count of u
 
 Find the ticket: an id in the branch name or commit messages, read through the configured tracker. Its acceptance criteria and out-of-scope notes feed the reviewer. With no ticket, state the intent and out-of-scope in 1-2 sentences from this session's request. With neither, ask.
 
-## 3. Checks
-
-Run the tests, lint, and typecheck covering the change. Send the reviewer a change that passes them; report any check that is missing or was already failing.
-
-## 4. Review
+## 3. Review
 
 Dispatch `code-reviewer` with its input block filled. Set `Security: active` when the diff touches input handling, auth, permissions, persisted data, or concurrency. `Context` carries facts only, never instructions about what to report. Wait for its reply. A timeout, an error, or an empty reply is a failed round, never an approval: dispatch again with the ledger.
 
-## 5. Triage
+## 4. Triage
 
 Check each finding at its cited `file:line`. The check decides only whether the claim holds; keep the reviewer's severity and axis as given, so two runs on the same change triage alike.
 
@@ -53,22 +49,22 @@ A fix is the smallest that closes the finding: delete or narrow before adding a 
 
 Fixes land in the working tree; committing is the caller's call.
 
-## 6. Re-check
+## 5. Size
 
-Re-run the checks and measure the size as in step 1. When a fix grew the diff beyond what it needs, cut first. A fix that breaks a check is reverted and moves to `decision`.
+Measure the size as in step 1. When a fix grew the diff beyond what it needs, cut first. Running the checks is the caller's.
 
-## 7. Next round
+## 6. Next round
 
 Start one when budget remains and a fix changed behaviour code or a blocker or should is open that is not a `decision`. Send the same input plus the ledger. An id still disputed after two replies moves to `decision` with both sides.
 
 The loop ends when `code-reviewer` returns APPROVE on the current diff, when only `decision` and `optional` items are open, or when the budget ends. A spent budget is reported as such, never as approval.
 
-## 8. Report
+## 7. Report
 
-Show the report, then ask (step 9). Write it in the user's language, as Markdown that reads at a glance:
+Show the report, then ask (step 8). Write it in the user's language, as Markdown that reads at a glance:
 
 - First line, in bold: the state in plain words (ready to open the PR, N things need your decision, or the round budget ran out with issues open).
-- Second line: rounds, size before and after, test result.
+- Second line: rounds, size before and after.
 - Then these sections, in this order, leaving out empty ones: **Fixed**, **Needs your decision**, **Optional improvements**, **Not applied** (disagreements).
 - One line per item: `` `file:line` ``, then what would happen and what changed, in one plain sentence. Number the items in the last three sections so the user can refer to them.
 - Security items go first in their section and start with the word for "security" in the user's language.
@@ -78,7 +74,7 @@ Example (for a Spanish-speaking user):
 
 ```markdown
 **Hay 2 cosas que necesito que decidas antes de abrir la PR.**
-2 rondas · diff +74/-6 → +88/-7 · tests 8/8
+2 rondas · diff +74/-6 → +88/-7
 
 **Arreglado**
 - `src/discounts.ts:15` · Seguridad: el código del cliente iba pegado al SQL; ahora va como parámetro `$1`.
@@ -92,13 +88,13 @@ Example (for a Spanish-speaking user):
 1. `src/discounts.ts:34` · `discountAmount` es un export por defecto y CONTRIBUTING.md solo admite exports con nombre.
 ```
 
-## 9. Ask, apply, and close
+## 8. Ask, apply, and close
 
 When there are `decision` or `optional` items, ask the user with the AskUserQuestion tool right after the report:
 
 - One question per decision, up to four per call. The options are the ways out, with your recommendation first and marked as recommended; each option says what it changes (signature, behaviour, lines).
 - One multi-select question for the optional improvements, with up to four per question. With more than four, ask which numbers from the report to apply.
 
-Apply what the user picks, following step 5's limits. An optional item that turns out bigger than its one-line fix goes back to the user. Then re-check (step 6) and run one last review round on the changed code, even when the budget is spent. Close with a short report in the same format, covering only what changed since the first one.
+Apply what the user picks, following step 4's limits. An optional item that turns out bigger than its one-line fix goes back to the user. Then measure the size (step 5) and run one last review round on the changed code, even when the budget is spent. Close with a short report in the same format, covering only what changed since the first one.
 
-Without an interactive way to ask, the report from step 8 is the final answer.
+Without an interactive way to ask, the report from step 7 is the final answer.

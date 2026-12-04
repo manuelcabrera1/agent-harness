@@ -50,21 +50,23 @@ Invoke `tdd` and follow its loop, with these changes:
 
 Run typecheck and the single test file as you go. A test that proves unnecessary, or a missing one, changes the list: note it for the final report rather than asking.
 
-## 5. Verify
-
-Run the full tests, lint and typecheck of every workspace the change touches. Done when they pass, or when a failure is shown to predate the change.
-
-## 6. Polish
+## 5. Polish
 
 Invoke `polish`, passing the intent and the out of scope from step 1. Keep its proposals for checkpoint 2.
 
-## 7. Review
+## 6. Review
 
 Invoke `review-loop`, passing the intent, the acceptance criteria and the out of scope from step 1.
 
-## 8. Checkpoint 2: decisions
+## 7. Checkpoint 2: decisions
 
-Only when `review-loop` returns items under **Needs decision** or `polish` left proposals: show them, one line each with the options and its recommendation, and wait. Apply the answers, then verify again (step 5). With nothing to decide, go straight on.
+Only when `review-loop` returns items under **Needs decision** or `polish` left proposals: show them, one line each with the options and its recommendation, and wait. Apply the answers. With nothing to decide, go straight on.
+
+## 8. Verify
+
+The only check run of the flow besides the TDD cycles of step 4: `polish` and `review-loop` run none. From here on the tree changes only through the linters of `commit-split`, so what passes is what gets committed.
+
+Run the full tests, lint and typecheck of every workspace the change touches. Fix a failure the change caused in place when the fix keeps every exported name, signature, type and the intended behaviour, in at most ~10 lines; a bigger fix goes back to step 6. Done when they pass, or when a failure is shown to predate the change.
 
 ## 9. Publish
 

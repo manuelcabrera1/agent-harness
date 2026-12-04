@@ -40,17 +40,15 @@ Each new comment is deleted by default. First make the code say it (a name, an e
 
 Done when every new comment is gone or names the standard or warning that keeps it.
 
-## 4. Verify
+## 4. Size
 
-Run typecheck, lint and the tests covering the change. An edit that breaks a check is reverted and becomes a proposal. Measure the size again.
-
-Done when the checks pass and the size is at or below the baseline, or the growth has a stated reason. Leave the edits uncommitted: the caller writes the history.
+Measure the size again. Done when it is at or below the baseline, or the growth has a stated reason. Running the checks is the caller's. Leave the edits uncommitted: the caller writes the history.
 
 ## 5. Report
 
 In the user's language, at a glance:
 
-- First line: size before → after and the check results.
+- First line: size before → after.
 - **Applied**: comments deleted and kept (counts), each kept one with the standard or warning that keeps it, then one line per simplification: `` `file:line` `` and what changed.
 - **Proposals**: numbered, one line each: `` `file:line` ``, the edit, and what it would change (signature, behaviour, scope).
 
