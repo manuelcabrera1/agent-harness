@@ -40,9 +40,9 @@ flowchart TD
       TQ{ticket?} -- no --> MS[mini-spec from the prompt] --> C1
       TQ -- yes --> C1
       C1[/"⏸ acceptance criteria + tests"/] --> IM[TDD, uncommitted]
-      IM --> VF[verify] --> PL[polish] --> RL[review-loop]
+      IM --> PL[polish] --> RL[review-loop]
       RL --> C2[/"⏸ open decisions"/]
-      C2 --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync]
+      C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync]
     end
 
     RP -- fix now --> BD
