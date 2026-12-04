@@ -54,21 +54,25 @@ Run typecheck and the single test file as you go. A test that proves unnecessary
 
 Run the full tests, lint and typecheck of every workspace the change touches. Done when they pass, or when a failure is shown to predate the change.
 
-## 6. Review
+## 6. Polish
+
+Invoke `polish`, passing the intent and the out of scope from step 1. Keep its proposals for checkpoint 2.
+
+## 7. Review
 
 Invoke `review-loop`, passing the intent, the acceptance criteria and the out of scope from step 1.
 
-## 7. Checkpoint 2: decisions
+## 8. Checkpoint 2: decisions
 
-Only when `review-loop` returns items under **Needs decision**: show them, one line each with the options and its recommendation, and wait. Apply the answers, then verify again (step 5). With nothing to decide, go straight on.
+Only when `review-loop` returns items under **Needs decision** or `polish` left proposals: show them, one line each with the options and its recommendation, and wait. Apply the answers, then verify again (step 5). With nothing to decide, go straight on.
 
-## 8. Publish
+## 9. Publish
 
 1. Invoke `commit-split`, on the branch named after the ticket.
 2. Push the branch as `workflow.md` says, then invoke `create-pr` with the ticket id, asking for an unattended draft. Invoking `/build` is the user's request to push and open that draft.
 3. Invoke `tracker-sync`.
 
-## 9. Report
+## 10. Report
 
 - The PR as a link, and the ticket as a link named by its title.
 - The commits, oldest first.
