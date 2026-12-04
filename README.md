@@ -40,7 +40,7 @@ flowchart TD
       TQ{ticket?} -- no --> MS[mini-spec from the prompt] --> C1
       TQ -- yes --> C1
       C1[/"⏸ acceptance criteria + tests"/] --> IM[TDD, uncommitted]
-      IM --> VF[verify] --> RL[review-loop]
+      IM --> VF[verify] --> PL[polish] --> RL[review-loop]
       RL --> C2[/"⏸ open decisions"/]
       C2 --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync]
     end
@@ -69,6 +69,7 @@ flowchart TD
 | `spec`, `tickets` | wrap `to-spec`, `to-tickets` | publish through the shared tracker config |
 | `create-ticket` | own | one ticket from a need, a thread or a closed design |
 | `commit-split` | own | uncommitted work → single-purpose commits |
+| `polish` | own | prunes comments to the why and simplifies (KISS, YAGNI) without changing behaviour, before the review |
 | `review-loop` | own | review with a fresh `code-reviewer` agent, minimal fixes, only decisions come back |
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
 | `create-pr` | own | PR from the branch's commits and a template |
