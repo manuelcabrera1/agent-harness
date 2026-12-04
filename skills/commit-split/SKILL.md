@@ -1,6 +1,6 @@
 ---
 name: commit-split
-description: Turn this session's finished, uncommitted work into a history of small single-purpose commits, test before implementation, on the session's branch. Use when an implementation is done and reviewed and the working tree holds it ("parte esto en commits", "commitea lo que hemos hecho"), and as the step after review-loop in /build.
+description: Turn this session's finished, uncommitted work into a history of small single-purpose commits, test before implementation, on the session's branch.
 ---
 
 # commit-split
@@ -31,7 +31,7 @@ Messages follow `workflow.md`'s **Commits**.
 
 A hunk that mixes two units cannot always be split by the tool: isolate the lines of the first unit with a temporary edit, commit, then restore the rest.
 
-Outside /build, show the plan (one line per commit: message and files) and wait for an OK. Inside /build, the review already approved the content: commit straight away.
+The review already approved the content: commit straight away.
 
 ## 4. Commit
 
