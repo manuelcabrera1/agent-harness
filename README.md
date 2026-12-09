@@ -72,7 +72,7 @@ flowchart TD
 | `polish` | own | prunes comments to the why and simplifies (KISS, YAGNI) without changing behaviour, before the review |
 | `review-loop` | own | review with a fresh `code-reviewer` agent, minimal fixes, only decisions come back |
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
-| `create-pr` | own | PR from the branch's commits and a template |
+| `create-pr` | own | PR from the branch's commits and a template, with before/after evidence (output, diagrams, screenshots) only when the diff calls for it |
 
 `agents/code-reviewer.md` is the reviewer `review-loop` and `pr-review` dispatch.
 
@@ -102,3 +102,8 @@ Copy `config.example/` to `.config/` at the repo root and fill it in. `.config/`
 Skills find `.config/` two levels above their real directory, so the repo can live anywhere. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
 
 `create-pr` keeps its own preferences in `~/.claude/create-pr/preferences.md`; it runs a setup interview the first time.
+
+## Credits
+
+- [mattpocock/skills](https://github.com/mattpocock/skills): the skills this harness wraps and builds on.
+- [CodelyTV/agent-harness](https://github.com/CodelyTV/agent-harness) (MIT): `create-pr`'s evidence references (`references/architecture-diagrams.md`, `references/visual-evidence.md`) are adapted from its `create-pull-request` skill.
