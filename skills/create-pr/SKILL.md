@@ -17,7 +17,7 @@ This skill creates the PR and nothing else. It never commits, amends or force-pu
 
 ### Unattended draft
 
-When the invocation asks for an unattended draft, open the PR as a **draft** and skip the confirmation of step 6, whatever the preferences say: nobody is asked to review a draft, and the user reads it on GitHub before marking it ready. The caller pushes the branch first. Every other step runs as written.
+When the invocation asks for an unattended draft, open the PR as a **draft** and skip the confirmation of step 7, whatever the preferences say: nobody is asked to review a draft, and the user reads it on GitHub before marking it ready. The caller pushes the branch first. Every other step runs as written, except that evidence you cannot capture without the user is left out and named in the report.
 
 ## Workflow
 
@@ -80,11 +80,27 @@ Length is proportional both ways. A one-line fix gets a one-line solution; a 500
 
 Write the body in `language`, regardless of the language of the conversation, the commits or the ticket — translate the source material instead of mirroring it. Follow `tone` for wording, and `extra_instructions` for anything the schema doesn't cover. Add the attribution footer only if `attribution_footer` is on, and a test-plan section only if the template has one or the user asks.
 
-### 6. Show the draft and confirm
+### 6. Decide the evidence
+
+Evidence lets the reviewer see the change without running it. Most PRs need none, and the default is none: add it only when the diff shows one of these, and only the kind that matches.
+
+| The diff shows | Evidence | Read first |
+|---|---|---|
+| Nothing observable outside the tests: config, CI, docs, tests, a chore, a refactor inside one component | None | — |
+| A behaviour change without UI: an endpoint, a use case's result, a command, a job | The same input on each side and each side's output (request and response, command and output) in code blocks, trimmed to the relevant fields | — |
+| A change in how components call each other: who calls whom, the order of calls, a routing decision, module dependencies | A Before/After diagram pair, on top of any other evidence | [references/architecture-diagrams.md](references/architecture-diagrams.md) |
+| Something a user can see: a screen, a component, an email, a copy | Before/After screenshots | [references/visual-evidence.md](references/visual-evidence.md) |
+| A flow the user asks to see recorded | A short video | [references/visual-evidence.md](references/visual-evidence.md) |
+
+Read a reference only when its row applies, never up front. Never record a video unless the user asks for one.
+
+The evidence goes where the fragment already asks for it — `Shape before and after` for a refactor's diagrams, `Screenshots` for a feature, `Reproduction` for a fix's Before — and only into a section of its own (`## Evidence`, translated) when the fragment has no place for it. A small PR whose evidence would repeat what the Solution already says carries none.
+
+### 7. Show the draft and confirm
 
 With `confirm_before_create` on, show the proposed title and body and wait for confirmation or edits. A PR is visible to the team the moment it exists and can't be quietly unsent, so don't skip this because the user asked for autonomy earlier in the session.
 
-### 7. Create the PR
+### 8. Create the PR
 
 Use a HEREDOC so the body renders correctly:
 
@@ -101,7 +117,7 @@ EOF
 )"
 ```
 
-Add `--base <branch>` when the detected base isn't right, `--assignee <assignee>` unless it's `none`, `--draft` per `draft`, and `--reviewer` / `--label` for each configured entry. Return the PR URL when it's created.
+Add `--base <branch>` when the detected base isn't right, `--assignee <assignee>` unless it's `none`, `--draft` per `draft`, `--reviewer` / `--label` for each configured entry, and one `--attach` per screenshot or video the body references. Return the PR URL when it's created.
 
 ## Examples
 
@@ -188,5 +204,6 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 - Don't reach for an alert block by reflex; size or "architectural-ness" doesn't justify one, a concrete gotcha does.
 - Don't leave `<angle bracket>` instructions or unresolved `{{PLACEHOLDERS}}` in the body.
 - Don't keep a section you have nothing to put in, and don't fill it with "N/A" or invented content. Delete it, heading included.
+- Don't add evidence by reflex. Screenshots of a backend change, a diagram of a refactor that moved nothing between components, or a video nobody asked for cost the reviewer a read and prove nothing.
 - Don't stack fragments for two or three kinds of change. One PR, one kind, whatever the diff also happens to touch.
 - Don't write in the conversation's language when `language` says otherwise.
