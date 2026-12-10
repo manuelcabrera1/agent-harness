@@ -1,0 +1,21 @@
+{
+  "clone_roots": ["~/github"],
+  "repos": {
+    "Acme/monorepo": "/Users/me/elsewhere/monorepo"
+  },
+  "author_emails": ["me@acme.com"],
+  "profile_since": "6.months",
+  "profile_depth": 2,
+  "include_drafts": false,
+  "allow_approve": true,
+  "human_threshold": 50,
+  "risk_patterns": ["payment", "billing", "\\bauth", "permission", "migration", "^\\.github/"],
+  "ignore_globs": ["*.lock", "yarn.lock", "*.snap"],
+  "weights": {
+    "proximity": 45,
+    "risk": 25,
+    "size": 15,
+    "direct_request": 10,
+    "re_review": 10
+  }
+}
