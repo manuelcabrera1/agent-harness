@@ -40,7 +40,7 @@ Then record it: `python3 SCRIPTS/triage.py record --run <file> --human <ids> --a
 
 With no AI groups, the run ends after a one-line summary.
 
-Otherwise fetch the remote once with the version-control tool the harness config names (`~/github/agent-harness/.config/workflow.md`) in each repo involved (plain `git fetch origin` in a repo GitButler does not manage, one with no `gitbutler/workspace` branch), so the agents find every head locally without racing on the same fetch. Then:
+Otherwise fetch the remote once with the version-control tool the harness config names (`workflow.md` in the `.config/` directory two levels above this skill's real directory) in each repo involved (plain `git fetch origin` in a repo GitButler does not manage, one with no `gitbutler/workspace` branch), so the agents find every head locally without racing on the same fetch. Then:
 
 ```
 python3 SCRIPTS/triage.py groups --run <file> --ids <ai ids>
@@ -48,10 +48,10 @@ python3 SCRIPTS/triage.py groups --run <file> --ids <ai ids>
 
 It checks each PR live before printing it, because the user may answer the wizard long after the scan: a PR that is merged or closed, whose head moved, or whose review is no longer requested of the user is left out, with its reason on stderr. Other people's approvals do not count: the user's review is still worth publishing. Report the dropped PRs to the user; when every PR was dropped, the run ends there.
 
-Otherwise run the Workflow tool with `scriptPath` set to this skill's `workflow/review-team.js` and `args` set to `{"groups": <that JSON, as a value>, "allowApprove": <config>}`, where `allowApprove` is `allow_approve` from this skill's `config.json` (default `true`). Each group gets its own team in a clean context: one agent gathers the context, `code-reviewer` reviews (a stack in a single context, so it sees how its PRs fit), and a third writes and publishes through `pr-review`.
+Otherwise run the Workflow tool with `scriptPath` set to this skill's `workflow/review-team.js` and `args` set to `{"groups": <that JSON, as a value>, "allowApprove": <config>}`, where `allowApprove` is `allow_approve` from the config (default `true`). Each group gets its own team in a clean context: one agent gathers the context, `code-reviewer` reviews (a stack in a single context, so it sees how its PRs fit), and a third writes and publishes through `pr-review`.
 
 The run is done when the workflow returns. Close with one line per PR: number, event (`APPROVE`, `COMMENT`, `NOT_PUBLISHED`), the summary, and the review URL. A group that came back `failed` or `NOT_PUBLISHED` goes back to the user: say which one, and that it is still in their queue. The exception is a PR the publishing agent found merged, closed or with a new head right before submitting: nothing is left to do on it, so say so instead.
 
 ## Config
 
-`config.json` next to this file; `config.example.json` documents every field. The queue spans every repo on GitHub. Local clones are found by their `origin` remote one level under each `clone_roots` directory (default `~/github`); `repos` maps `owner/name` to a clone that lives elsewhere. A repo with no clone scores no proximity and stays with the user. The proximity profile (the paths the user committed to over `profile_since`) is cached per repo for a day in `~/.claude/pr-triage/profiles/`; delete the file to rebuild it.
+`pr-triage.json` in the harness's `.config/` directory, two levels above this skill's real directory, which is gitignored; `config.example/pr-triage.json` documents every field. Without the file every field takes its default. The queue spans every repo on GitHub. Local clones are found by their `origin` remote one level under each `clone_roots` directory (default `~/github`); `repos` maps `owner/name` to a clone that lives elsewhere. A repo with no clone scores no proximity and stays with the user. The proximity profile (the paths the user committed to over `profile_since`) is cached per repo for a day in `~/.claude/pr-triage/profiles/`; delete the file to rebuild it.

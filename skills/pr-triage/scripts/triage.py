@@ -9,7 +9,7 @@
                                          dropping (on stderr) the PRs no longer worth reviewing
 
 <ids> are the group numbers the report prints, comma separated (`1,3`), or `none`.
-Config: <skill>/config.json. State: ~/.claude/pr-triage/.
+Config: .config/pr-triage.json at the harness root. State: ~/.claude/pr-triage/.
 """
 
 import argparse
@@ -23,7 +23,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-CONFIG_PATH = Path(__file__).resolve().parents[1] / "config.json"
+CONFIG_PATH = Path(__file__).resolve().parents[3] / ".config" / "pr-triage.json"
 STATE_DIR = Path.home() / ".claude" / "pr-triage"
 STATE_PATH = STATE_DIR / "state.json"
 RUNS_DIR = STATE_DIR / "runs"
