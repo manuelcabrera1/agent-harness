@@ -72,9 +72,10 @@ flowchart TD
 | `polish` | own | prunes comments to the why and simplifies (KISS, YAGNI) without changing behaviour, before the review |
 | `review-loop` | own | review with a fresh `code-reviewer` agent, minimal fixes, only decisions come back |
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
+| `pr-triage` | own | ranks the PRs awaiting my review with a script, lets me pick mine and hands the rest to one agent team per PR or stack, which reviews and publishes through `pr-review` |
 | `create-pr` | own | PR from the branch's commits and a template, with before/after evidence (output, diagrams, screenshots) only when the diff calls for it |
 
-`agents/code-reviewer.md` is the reviewer `review-loop` and `pr-review` dispatch.
+`agents/code-reviewer.md` is the reviewer `review-loop`, `pr-review` and `pr-triage`'s agent teams dispatch.
 
 `build` also invokes `tdd` (mattpocock) and `tracker-sync`, which are not part of this repo.
 
@@ -98,6 +99,7 @@ Copy `config.example/` to `.config/` at the repo root and fill it in. `.config/`
 |---|---|
 | `tracker.md` | the tracker adapter (operations: create, create child, block, start, read…), status lifecycle, title and body templates |
 | `workflow.md` | ticket id and branch patterns, version-control commands, commit conventions, linters |
+| `pr-triage.json` | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
 
 Skills find `.config/` two levels above their real directory, so the repo can live anywhere. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
 
