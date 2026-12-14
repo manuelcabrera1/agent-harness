@@ -131,7 +131,7 @@ Commits: `fix(auth): mark reset token as used in ResetPassword`
 
 Title: `fix(auth): reject password reset tokens after first use`
 
-The `fix` fragment brings Root cause, Regression guard and an optional Reproduction. The root cause is what the diff can't show, the test is worth naming, and the reproduction is obvious once the cause is stated — so that last one goes, and so does the core's rollout section:
+The `fix` fragment brings Root cause, Regression guard and Reproduction. The root cause is what the diff can't show, the test is worth naming, and a reused token can be observed from outside, so the Reproduction carries the Before and the After. Only the core's rollout section goes:
 
 ```markdown
 ## Problem
@@ -151,6 +151,18 @@ The token was only checked for expiry, and nothing marked it spent — a second 
 ## Regression guard
 
 `ResetPasswordTest::rejects_a_token_that_was_already_used` fails without this change.
+
+## Reproduction
+
+**Before** — the second request still resets the password:
+
+    POST /password-reset {"token": "t_81f", "password": "…"}
+    200 OK
+
+**After** — the second request is rejected:
+
+    POST /password-reset {"token": "t_81f", "password": "…"}
+    410 Gone {"error": "token_already_used"}
 ```
 
 ### Larger PR (several commits and an architectural decision)
