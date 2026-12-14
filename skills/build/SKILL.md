@@ -1,6 +1,6 @@
 ---
 name: build
-description: Take a ticket or a concrete change all the way to an open draft PR - approved tests, TDD without committing, review-loop, single-purpose commits, PR, tracker. Use when the user asks to implement a ticket end to end ("/build ABC-123", "implementa este ticket", "llévalo hasta la PR"), or when /dev or /diagnose hand over a change.
+description: Take a ticket or a concrete change all the way to an open draft PR and babysit it - approved tests, TDD without committing, review-loop, single-purpose commits, PR, tracker, babysit. Use when the user asks to implement a ticket end to end ("/build ABC-123", "implementa este ticket", "llévalo hasta la PR"), or when /dev or /diagnose hand over a change.
 ---
 
 # build
@@ -80,3 +80,7 @@ Run the full tests, lint and typecheck of every workspace the change touches. Fi
 - The commits, oldest first.
 - Tests that changed against checkpoint 1: added, removed, and why.
 - The review's follow-ups.
+
+## 11. Babysit
+
+Invoke `babysit-pr` with the PR, right after the report. It watches the draft's CI now and the teammates' review once the user marks the PR ready.
