@@ -7,4 +7,4 @@
 <the test that fails without this change — or say plainly that there is none, and why>
 
 ## Reproduction
-<!-- optional: the steps or the failing case that surfaced it. Drop when the root cause already makes it obvious. -->
+<!-- optional: the failing case on the base and the same case on this branch. Drop only when the fix cannot be observed outside the tests. -->
