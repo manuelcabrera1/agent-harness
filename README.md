@@ -42,7 +42,7 @@ flowchart TD
       C1[/"⏸ acceptance criteria + tests"/] --> IM[TDD, uncommitted]
       IM --> PL[polish] --> RL[review-loop]
       RL --> C2[/"⏸ open decisions"/]
-      C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync]
+      C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync] --> BS[babysit-pr]
     end
 
     RP -- fix now --> BD
@@ -74,6 +74,7 @@ flowchart TD
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
 | `pr-triage` | own | ranks the PRs awaiting my review with a script, lets me pick mine and hands the rest to one agent team per PR or stack, which reviews and publishes through `pr-review` |
 | `create-pr` | own | PR from the branch's commits and a template, with before/after evidence (output, diagrams, screenshots) only when the diff calls for it |
+| `babysit-pr` | wraps `babysit-pr` | watches the PR through CI and review, last step of `build`; fixes bots' findings on its own, and drafts every reply to a teammate for my approval |
 
 `agents/code-reviewer.md` is the reviewer `review-loop`, `pr-review` and `pr-triage`'s agent teams dispatch.
 
@@ -89,7 +90,7 @@ flowchart TD
    ln -s "$PWD/agents/code-reviewer.md" ~/.claude/agents/
    ```
 
-3. Unlink from `~/.claude/skills/` the skills a wrapper replaces (`diagnosing-bugs`, `grilling`, `to-spec`, `to-tickets`; linking this repo's `grilling` takes its place) and the ones a flow replaces (`implement`, `code-review`, `ask-matt`), so they do not compete for the same prompts. They stay in `~/.agents/skills/` for the wrappers to read.
+3. Unlink from `~/.claude/skills/` the skills a wrapper replaces (`diagnosing-bugs`, `grilling`, `to-spec`, `to-tickets`, `babysit-pr`; linking this repo's `grilling` or `babysit-pr` takes its place) and the ones a flow replaces (`implement`, `code-review`, `ask-matt`), so they do not compete for the same prompts. They stay in `~/.agents/skills/` for the wrappers to read.
 
 ## Configure
 
