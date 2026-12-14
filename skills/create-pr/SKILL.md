@@ -17,7 +17,7 @@ This skill creates the PR and nothing else. It never commits, amends or force-pu
 
 ### Unattended draft
 
-When the invocation asks for an unattended draft, open the PR as a **draft** and skip the confirmation of step 7, whatever the preferences say: nobody is asked to review a draft, and the user reads it on GitHub before marking it ready. The caller pushes the branch first. Every other step runs as written, except that evidence you cannot capture without the user is left out and named in the report.
+When the invocation asks for an unattended draft, open the PR as a **draft** and skip the confirmation of step 7, whatever the preferences say: nobody is asked to review a draft, and the user reads it on GitHub before marking it ready. The caller pushes the branch first. Every other step runs as written, evidence included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
 
 ## Workflow
 
@@ -62,7 +62,7 @@ The body is the core template plus the fragment for this kind of change, in that
 
 Then fill it in. Angle-bracket text is an instruction to you: replace it, and never leave one in a PR body. Substitute `{{TICKET_URL}}` and `{{TICKET_ID}}`, dropping the whole line when there's no ticket. Strip HTML comments; keep any checkbox list and tick what genuinely applies. Translate the headings into `language` along with the prose you write under them, so a Spanish body carries `## Solución` rather than a Spanish paragraph sitting under `## Solution`.
 
-**A section you can't fill honestly gets deleted, heading included.** Never leave a heading with nothing under it, never write "N/A" or "nothing", and never invent content to fill one — a section like that costs the reviewer a read and returns nothing. On a small PR most fragment sections legitimately disappear and the body collapses back to Problem and Solution; that's the template working as intended, not a gap you need to cover.
+**A section you can't fill honestly gets deleted, heading included.** Never leave a heading with nothing under it, never write "N/A" or "nothing", and never invent content to fill one — a section like that costs the reviewer a read and returns nothing. On a small PR most fragment sections legitimately disappear and the body collapses back to Problem and Solution; that's the template working as intended, not a gap you need to cover. Evidence is not one of those sections: step 6 decides it on its own, whatever the size of the PR.
 
 Problem and Solution are where the writing happens, whatever fragment follows them. Both go straight to the point: open with the fact itself, not with "This PR…", "In order to…" or "The goal of this change is…", don't repeat what the title already said, and cut any sentence the reviewer wouldn't miss. When a sentence is about a specific place in the code, name the file (`src/auth/ResetPassword.ts`) or symbol in backticks instead of describing it at length; a precise reference is shorter than a paraphrase and lets the reviewer jump straight there.
 
@@ -82,7 +82,9 @@ Write the body in `language`, regardless of the language of the conversation, th
 
 ### 6. Decide the evidence
 
-Evidence lets the reviewer see the change without running it. Most PRs need none, and the default is none: add it only when the diff shows one of these, and only the kind that matches.
+Evidence lets the reviewer see the change without running it. Every PR whose change can be observed outside the tests carries it, however small the diff; leave it out only when the first row applies. Pick the kind from each row that matches.
+
+For a fix, the Before with the failure is the most important part. Capture it even when the Problem already names the wrong value: a sentence says the bug existed, the captured output proves it.
 
 | The diff shows | Evidence | Read first |
 |---|---|---|
@@ -94,7 +96,7 @@ Evidence lets the reviewer see the change without running it. Most PRs need none
 
 Read a reference only when its row applies, never up front. Never record a video unless the user asks for one.
 
-The evidence goes where the fragment already asks for it — `Shape before and after` for a refactor's diagrams, `Screenshots` for a feature, `Reproduction` for a fix's Before — and only into a section of its own (`## Evidence`, translated) when the fragment has no place for it. A small PR whose evidence would repeat what the Solution already says carries none.
+The evidence goes where the fragment already asks for it — `Shape before and after` for a refactor's diagrams, `Screenshots` for a feature, `Reproduction` for a fix's Before. When the fragment has no place for it, give it a section of its own, `## Evidence` (translated), after the fragment.
 
 ### 7. Show the draft and confirm
 
@@ -204,6 +206,6 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 - Don't reach for an alert block by reflex; size or "architectural-ness" doesn't justify one, a concrete gotcha does.
 - Don't leave `<angle bracket>` instructions or unresolved `{{PLACEHOLDERS}}` in the body.
 - Don't keep a section you have nothing to put in, and don't fill it with "N/A" or invented content. Delete it, heading included.
-- Don't add evidence by reflex. Screenshots of a backend change, a diagram of a refactor that moved nothing between components, or a video nobody asked for cost the reviewer a read and prove nothing.
+- Don't leave evidence out because the PR is small or because the prose already names the values; and don't add the wrong kind. Screenshots of a backend change, a diagram of a refactor that moved nothing between components, or a video nobody asked for cost the reviewer a read and prove nothing.
 - Don't stack fragments for two or three kinds of change. One PR, one kind, whatever the diff also happens to touch.
 - Don't write in the conversation's language when `language` says otherwise.
