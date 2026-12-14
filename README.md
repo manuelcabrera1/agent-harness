@@ -82,7 +82,7 @@ flowchart TD
 
 ## Install
 
-1. Install [mattpocock/skills](https://github.com/mattpocock/skills) with `npx skills`, so they live in `~/.agents/skills/`. The wrappers read them from there.
+1. Install [mattpocock/skills](https://github.com/mattpocock/skills) and the `babysit-pr` skill of [t3dotgg/tstack](https://github.com/t3dotgg/tstack) with `npx skills`, so they live in `~/.agents/skills/`. The wrappers read them from there.
 2. Link this repo's skills and agent:
 
    ```bash
@@ -109,4 +109,5 @@ Skills find `.config/` two levels above their real directory, so the repo can li
 ## Credits
 
 - [mattpocock/skills](https://github.com/mattpocock/skills): the skills this harness wraps and builds on.
+- [t3dotgg/tstack](https://github.com/t3dotgg/tstack) (MIT): the `babysit-pr` skill and its `pr-wait` script, which this harness's `babysit-pr` wraps.
 - [CodelyTV/agent-harness](https://github.com/CodelyTV/agent-harness) (MIT): `create-pr`'s evidence references (`references/architecture-diagrams.md`, `references/visual-evidence.md`) are adapted from its `create-pull-request` skill.
