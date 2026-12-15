@@ -30,6 +30,7 @@ The user reads this message to check, in one pass, that each acceptance criterio
      Given a 15 € cart and a fixed 20 € code
      When the order is created
      Then the total is 0 €
+
 **AC2** Email on applying the discount
   ⚠️ no test
 
@@ -37,7 +38,7 @@ The user reads this message to check, in one pass, that each acceptance criterio
 **Decisions:** the discount reaches the response as `Money`, not a bare number · tests seed through `anOrder().withDiscount()`, not raw rows.
 ```
 
-- **Criteria**: the ticket's wording, numbered as in the ticket. A criterion without a test shows ⚠️; a test that covers no criterion does not belong in the list.
+- **Criteria**: the ticket's wording, numbered as in the ticket. A criterion without a test shows ⚠️; a test that covers no criterion does not belong in the list. Leave a blank line before each criterion: without it, markdown glues the criterion onto the previous test.
 - **Tests**: numbered across the whole list. The test file goes on the first line, and it is the seam the test drives. Given, when and then go on one short line each: the concrete situation and result, no prose. Coming from /diagnose, test 1 is the reproducing test, already written and red: mark it 🔴.
 - **Decisions**: those already taken that the tests do not show, such as how a value object reaches a response, the shape of a contract field, how the tests seed their data. One short clause each, with the alternative discarded. They go here, where the user approves them with the tests, even when an insight block also mentions them.
 
