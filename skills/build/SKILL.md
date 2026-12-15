@@ -18,13 +18,30 @@ Explore the code the change touches until you can name the **seams**: the public
 
 ## 2. Checkpoint 1: acceptance criteria and tests
 
-Show, in one message:
+The user reads this message to check, in one pass, that each acceptance criterion has the tests that prove it. Lay it out so every criterion sits right above its tests, and write nothing else:
 
-- The acceptance criteria and the out of scope.
-- The tests, numbered. Each one: its `it('…')` description, one line of given / when / then, its seam, and the criterion it covers (`AC2`). Coming from /diagnose, test 1 is the reproducing test, already written and red.
-- The **decisions** already taken that the tests do not show: how a value object reaches a response, the shape of a contract field, how each test seeds its data. One line each, with the alternative discarded. They go in this list, where the user approves them with the tests, even when an insight block also mentions them.
+```
+**AC1** A valid code lowers the total
+  1. `orders/create-order.e2e.test.ts`
+     Given a 100 € cart and a 10 % code
+     When the order is created
+     Then the total is 90 €
+  2. `orders/create-order.e2e.test.ts`
+     Given a 15 € cart and a fixed 20 € code
+     When the order is created
+     Then the total is 0 €
+**AC2** Email on applying the discount
+  ⚠️ no test
 
-Ask the user to approve, remove (by number) or add. This is the moment the tests are judged before any implementation exists, so each one carries enough detail to be judged on its own. Without a ticket, this checkpoint also approves the ticket's content.
+**Out of scope:** stacking codes, the admin panel.
+**Decisions:** the discount reaches the response as `Money`, not a bare number · tests seed through `anOrder().withDiscount()`, not raw rows.
+```
+
+- **Criteria**: the ticket's wording, numbered as in the ticket. A criterion without a test shows ⚠️; a test that covers no criterion does not belong in the list.
+- **Tests**: numbered across the whole list. The test file goes on the first line, and it is the seam the test drives. Given, when and then go on one short line each: the concrete situation and result, no prose. Coming from /diagnose, test 1 is the reproducing test, already written and red: mark it 🔴.
+- **Decisions**: those already taken that the tests do not show, such as how a value object reaches a response, the shape of a contract field, how the tests seed their data. One short clause each, with the alternative discarded. They go here, where the user approves them with the tests, even when an insight block also mentions them.
+
+Ask the user to approve, remove (by number) or add. Without a ticket, this checkpoint also approves the ticket's content.
 
 Done when the user approves a list.
 
