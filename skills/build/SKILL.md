@@ -1,11 +1,11 @@
 ---
 name: build
-description: Take a ticket or a concrete change all the way to an open draft PR and babysit it - approved tests, TDD without committing, review-loop, single-purpose commits, PR, tracker, babysit. Use when the user asks to implement a ticket end to end ("/build ABC-123", "implementa este ticket", "llévalo hasta la PR"), or when /dev or /diagnose hand over a change.
+description: Take a ticket or a concrete change all the way to an open PR and babysit it until CI is green - approved tests, TDD without committing, review-loop, single-purpose commits, PR, tracker, babysit. Use when the user asks to implement a ticket end to end ("/build ABC-123", "implementa este ticket", "llévalo hasta la PR"), or when /dev or /diagnose hand over a change.
 ---
 
 # build
 
-From a ticket or a prompt to an open draft PR. The user stops you at two **checkpoints**; everything between them runs on its own. Reply to the user in the language they wrote in.
+From a ticket or a prompt to an open PR with green CI. The user stops you at two **checkpoints**; everything between them runs on its own. Reply to the user in the language they wrote in.
 
 The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`): `tracker.md` for tickets, `workflow.md` for ids, branches and version control.
 
@@ -88,7 +88,7 @@ Run the full tests, lint and typecheck of every workspace the change touches. Fi
 ## 9. Publish
 
 1. Invoke `commit-split`, on the branch named after the ticket.
-2. Push the branch as `workflow.md` says, then invoke `create-pr` with the ticket id, asking for an unattended draft. Invoking `/build` is the user's request to push and open that draft.
+2. Push the branch as `workflow.md` says, then invoke `create-pr` with the ticket id, asking for an unattended PR. Invoking `/build` is the user's request to push and open that PR, ready for review.
 3. Invoke `tracker-sync`.
 
 ## 10. Report
@@ -100,4 +100,4 @@ Run the full tests, lint and typecheck of every workspace the change touches. Fi
 
 ## 11. Babysit
 
-Invoke `babysit-pr` with the PR, right after the report. It watches the draft's CI now and the teammates' review once the user marks the PR ready.
+Invoke `babysit-pr` with the PR, right after the report. The build is done when the required checks are green on the PR's head; tell the user then. `babysit-pr` keeps watching the teammates' review after that.
