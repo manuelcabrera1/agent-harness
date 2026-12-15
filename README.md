@@ -1,6 +1,6 @@
 # agent-harness
 
-A workflow for coding agents, from the first prompt to an open draft PR: a router, four flows, the skills they chain, and one place for the config they share. Built for [Claude Code](https://claude.com/claude-code) skills on top of [mattpocock/skills](https://github.com/mattpocock/skills).
+A workflow for coding agents, from the first prompt to an open PR with green CI: a router, four flows, the skills they chain, and one place for the config they share. Built for [Claude Code](https://claude.com/claude-code) skills on top of [mattpocock/skills](https://github.com/mattpocock/skills).
 
 ## Why
 
@@ -42,7 +42,7 @@ flowchart TD
       C1[/"⏸ acceptance criteria + tests"/] --> IM[TDD, uncommitted]
       IM --> PL[polish] --> RL[review-loop]
       RL --> C2[/"⏸ open decisions"/]
-      C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · draft] --> TS[tracker-sync] --> BS[babysit-pr]
+      C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · open] --> TS[tracker-sync] --> BS[babysit-pr]
     end
 
     RP -- fix now --> BD
@@ -55,7 +55,7 @@ flowchart TD
 |---|---|---|
 | `/design` | an initiative or a plan | tickets in the tracker; the session ends there |
 | `/diagnose` | something broken | the cause and a red regression test, handed to `/build` or left as a ticket |
-| `/build` | a ticket or a concrete change | an open draft PR; a ticket is created first when there is none |
+| `/build` | a ticket or a concrete change | an open PR with green CI; a ticket is created first when there is none |
 | `/explore` | a bounded question | an answer with `file:line` evidence |
 
 ## Skills
