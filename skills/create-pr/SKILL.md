@@ -15,9 +15,9 @@ When the user asks to create or open a PR — `/create-pr ABC-123`, `crea una PR
 
 This skill creates the PR and nothing else. It never commits, amends or force-pushes, whatever the preferences say.
 
-### Unattended draft
+### Unattended
 
-When the invocation asks for an unattended draft, open the PR as a **draft** and skip the confirmation of step 7, whatever the preferences say: nobody is asked to review a draft, and the user reads it on GitHub before marking it ready. The caller pushes the branch first. Every other step runs as written, evidence included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
+When the invocation asks for an unattended PR, open it **ready for review** and skip the confirmation of step 7, whatever the preferences say: the caller's own checkpoints already approved the change, and CI only runs the full pipeline on an open PR. The caller pushes the branch first. Every other step runs as written, evidence included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
 
 ## Workflow
 
