@@ -21,7 +21,7 @@ Explore the code the change touches until you can name the **seams**: the public
 The user reads this message to check, in one pass, that each acceptance criterion has the tests that prove it. Lay it out so every criterion sits right above its tests, and write nothing else:
 
 ```
-**AC1** A valid code lowers the total
+- **AC1** A valid code lowers the total
   1. `orders/create-order.e2e.test.ts`
      Given a 100 € cart and a 10 % code
      When the order is created
@@ -30,15 +30,14 @@ The user reads this message to check, in one pass, that each acceptance criterio
      Given a 15 € cart and a fixed 20 € code
      When the order is created
      Then the total is 0 €
-
-**AC2** Email on applying the discount
+- **AC2** Email on applying the discount
   ⚠️ no test
 
 **Out of scope:** stacking codes, the admin panel.
 **Decisions:** the discount reaches the response as `Money`, not a bare number · tests seed through `anOrder().withDiscount()`, not raw rows.
 ```
 
-- **Criteria**: the ticket's wording, numbered as in the ticket. A criterion without a test shows ⚠️; a test that covers no criterion does not belong in the list. Leave a blank line before each criterion: without it, markdown glues the criterion onto the previous test.
+- **Criteria**: the ticket's wording, numbered as in the ticket. A criterion without a test shows ⚠️; a test that covers no criterion does not belong in the list. Each criterion is a bullet and its tests a list nested under it, indented to the bullet's text: that nesting is what renders the tests under their criterion.
 - **Tests**: numbered across the whole list. The test file goes on the first line, and it is the seam the test drives. Given, when and then go on one short line each: the concrete situation and result, no prose. Coming from /diagnose, test 1 is the reproducing test, already written and red: mark it 🔴.
 - **Decisions**: those already taken that the tests do not show, such as how a value object reaches a response, the shape of a contract field, how the tests seed their data. One short clause each, with the alternative discarded. They go here, where the user approves them with the tests, even when an insight block also mentions them.
 
