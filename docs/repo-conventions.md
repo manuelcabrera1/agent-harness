@@ -9,6 +9,8 @@ Run `python3 <harness>/scripts/harness_config.py --conventions` from the checkou
 - `conventions` maps each kind found (`pr-template`, `issue-templates`, `commitlint`, `contributing`) to its `path` relative to `root`, whether it is `tracked`, its `candidates` on disk and the `pointer` recorded in the project config. A kind it leaves out does not exist in this repo.
 - `answers` holds the answers to past doubts, keyed by their question.
 
+When it fails naming a broken `conventions.json`, that is a doubt: relay the message and ask whether to rebuild the file from detection with `harness-setup` (recommended) or to fix it by hand.
+
 An entry with a `warning` uses an untracked file, chosen only because no tracked one exists. Relay the warning to the user once, then use the file.
 
 ## Doubts
