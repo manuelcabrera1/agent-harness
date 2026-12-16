@@ -11,7 +11,7 @@
 
 The project config is ~/.claude/harness/projects/<owner>/<repo>/, named by the checkout's
 `origin`; there is no global layer (docs/adr/0003). Exits 1 with the reason on stderr when
-the project config lacks the file or the checkout has no `origin`.
+the project config lacks the file, offering harness-setup, or the checkout has no `origin`.
 
 Repo conventions rank above the project config (docs/adr/0002). Pointers and answers live in the
 project config's conventions.json. A convention whose pointer names no file found, or with
@@ -55,7 +55,9 @@ def resolve(name, cwd):
     project = harness_dir() / "projects" / key
     path = project / name
     if not path.is_file():
-        raise ConfigError(f"{name} is missing for project {key}: looked in {project}/")
+        raise ConfigError(
+            f"{name} is missing for project {key}: looked in {project}/; run /harness-setup to create it"
+        )
     return path
 
 
