@@ -74,11 +74,12 @@ flowchart TD
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
 | `pr-triage` | own | ranks the PRs awaiting my review with a script, lets me pick mine and hands the rest to one agent team per PR or stack, which reviews and publishes through `pr-review` |
 | `create-pr` | own | PR from the branch's commits and a template, with complexity, a merge-risk traffic light, how it was verified, before/after evidence (output, diagrams, screenshots) only when the diff calls for it, and a review guide published as a pull request artifact when the PR is too large for its body |
+| `tracker-sync` | own | writes the session's decisions back to its tickets, last step of `build` |
 | `babysit-pr` | wraps `babysit-pr` | watches the PR through CI and review, last step of `build`; fixes bots' findings on its own, and drafts every reply to a teammate for my approval |
 
 `agents/code-reviewer.md` is the reviewer `review-loop`, `pr-review` and `pr-triage`'s agent teams dispatch.
 
-`build` also invokes `tdd` (mattpocock) and `tracker-sync`, which are not part of this repo.
+`build` also invokes `tdd` (mattpocock), which is not part of this repo.
 
 ## Install
 
@@ -103,7 +104,7 @@ A project file replaces the global file of the same name, whole. Copy the files 
 
 | File | Layer | Holds |
 |---|---|---|
-| `tracker.md` | project only | the tracker adapter (operations: create, create child, block, start, read…), status lifecycle, title and body templates |
+| `tracker.md` | project only | the tracker adapter (operations: create, create child, block, start, read, edit…), status lifecycle, title and body templates |
 | `workflow.md` | global or project | ticket id and branch patterns, version-control commands, commit conventions, linters |
 | `pr-triage.json` | global only | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
 | `conventions.json` | project only | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-pointer` and `--record-answer` |
