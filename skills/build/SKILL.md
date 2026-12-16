@@ -12,6 +12,7 @@ The **config** comes from its resolver: `python3 <harness>/scripts/harness_confi
 ## 1. Intent
 
 - **With a ticket**: **read** it. Its solution, acceptance criteria and out of scope (when present) are the intent.
+- **An epic** (the **read** lists sub-issues): tell the user that #<n> is an epic, which `build-stack` delivers as one PR per sub-issue, and invoke `build-stack` with its id. The hand-over ends `build`: the ticket stays as it was.
 - **Without one**: write a **mini-spec** from the prompt or the diagnosis that handed over: intent in 1-2 sentences, numbered acceptance criteria, out of scope.
 
 When the repo has a `contributing` convention, read it now: its rules bind the tests, the code and the commits of this change.
