@@ -68,6 +68,7 @@ flowchart TD
 | `grilling` | takes the place of `grilling` | assumed decisions in one block, at most three open questions per round; every skill that invokes `grilling` (`grill-with-docs`, `wayfinder`, `triage`) gets this version |
 | `spec`, `tickets` | wrap `to-spec`, `to-tickets` | publish through the shared tracker config |
 | `create-ticket` | own | one ticket from a need, a thread or a closed design |
+| `harness-setup` | own | writes a project's config from what the repo states, another project's config or `config.example/`, interviewing only for the rest; offered by every skill that stops on missing config |
 | `commit-split` | own | uncommitted work → single-purpose commits |
 | `polish` | own | prunes comments to the why and simplifies (KISS, YAGNI) without changing behaviour, before the review |
 | `review-loop` | own | review with a fresh `code-reviewer` agent, minimal fixes, only decisions come back |
@@ -97,15 +98,15 @@ flowchart TD
 
 Config lives outside the repo, in the **project config**, `~/.claude/harness/projects/<owner>/<repo>/`: everything a skill reads for one project, from its tracker, ids and branches to its version control, commits, bots and linters. It is named by the **project key**, the `owner/repo` of the checkout's `origin` remote in lowercase, so linked worktrees and fresh clones find it.
 
-The project config is the only layer ([ADR 0003](docs/adr/0003-config-per-project-only.md)). Projects that share habits repeat them, and the habits you keep everywhere, such as version control, commit style or tone, live in your `~/.claude/CLAUDE.md`, which Claude Code loads in every project. Where the project config and `CLAUDE.md` disagree, the project config wins. Copy the files you need from `config.example/` into the project config and fill them in.
+The project config is the only layer ([ADR 0003](docs/adr/0003-config-per-project-only.md)). Projects that share habits repeat them, and the habits you keep everywhere, such as version control, commit style or tone, live in your `~/.claude/CLAUDE.md`, which Claude Code loads in every project. Where the project config and `CLAUDE.md` disagree, the project config wins. Run `/harness-setup` in a checkout to create or change them: it records pointers to the repo's conventions, starts from another project's config or `config.example/`, and asks only for what is left.
 
 | File | Holds |
 |---|---|
 | `tracker.md` | the tracker adapter (operations: create, create child, block, start, read, edit…), status lifecycle, title and body templates |
 | `workflow.md` | ticket id and branch patterns, version-control commands, commit conventions, linters |
-| `conventions.json` | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-pointer` and `--record-answer` |
+| `conventions.json` | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-detected`, `--record-pointer` and `--record-answer` |
 
-Skills read these files through `scripts/harness_config.py <file>`, which prints its path for the current checkout. When the project config lacks the file, or the checkout has no `origin`, it fails naming the file and the project key, and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
+Skills read these files through `scripts/harness_config.py <file>`, which prints its path for the current checkout. When the project config lacks the file, or the checkout has no `origin`, it fails naming the file and the project key and offering `harness-setup`, and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
 
 `pr-triage` ranks your review queue across every repo, so its config belongs to no project: it lives next to its state, in `~/.claude/pr-triage/config.json`, and `config.example/pr-triage.json` documents every field.
 
