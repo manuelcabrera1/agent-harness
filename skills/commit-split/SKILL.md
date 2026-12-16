@@ -7,7 +7,7 @@ description: Turn this session's finished, uncommitted work into a history of sm
 
 The implementation was written without committing; this skill writes the history. Each commit carries **one purpose** a reviewer can read on its own: the history tells the final design, never the path to it (no "address review", no "fix typo in previous commit").
 
-The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Its `workflow.md` says which version-control tool to use and how, the branch pattern, the commit conventions and the linters.
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Its `workflow.md` says which version-control tool to use and how, the branch pattern, the commit conventions and the linters. **Repo conventions** rank above that config: `harness_config.py --conventions` reports them, and [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says how to use them and when a doubt stops you.
 
 ## 1. Scope
 
@@ -27,7 +27,7 @@ Group the changes into **units**: one behaviour, one refactor, one config change
 2. Per behaviour: its tests, then the code that turns them green. The test commit always comes first: the history shows red before green.
 3. Translations, tooling, dependencies, config.
 
-Messages follow `workflow.md`'s **Commits**.
+Messages follow the repo's `commitlint` convention when it has one, in place of `workflow.md`'s **Commits**: validate each message before committing by piping it to `npx --no-install commitlint` from the repo root, and rewrite it until it exits 0. When commitlint cannot run there, follow the rules its config states. Without that convention, messages follow `workflow.md`'s **Commits**.
 
 A hunk that mixes two units cannot always be split by the tool: isolate the lines of the first unit with a temporary edit, commit, then restore the rest.
 
