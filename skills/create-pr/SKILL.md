@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Create a GitHub pull request with a descriptive title derived from the branch's commits and a body composed from a configurable core template plus a fragment for the kind of change (feat, fix, refactor, perf, chore), linking the ticket in whichever issue tracker the user configured (ClickUp, Jira, Linear, GitHub Issues, or none). Use this skill whenever the user asks to "create a PR", "open a pull request", "abrir PR", "crear pull request", or invokes /create-pr — even if they don't specify the format explicitly. The skill reads its conventions from a preferences file and runs a short setup interview the first time, so also use it when the user wants to configure or change them: "set up create-pr", "change my PR template", "cambiar la plantilla de PR", "que no haga push".
+description: Create a GitHub pull request with a descriptive title derived from the branch's commits and a body composed from a configurable core template plus a fragment for the kind of change (feat, fix, refactor, perf, chore), linking the ticket in whichever issue tracker the user configured (ClickUp, Jira, Linear, GitHub Issues, or none), and publishing a review guide as a pull request artifact when the PR is too large for its body. Use this skill whenever the user asks to "create a PR", "open a pull request", "abrir PR", "crear pull request", or invokes /create-pr — even if they don't specify the format explicitly. The skill reads its conventions from a preferences file and runs a short setup interview the first time, so also use it when the user wants to configure or change them: "set up create-pr", "change my PR template", "cambiar la plantilla de PR", "que no haga push".
 ---
 
 # Create Pull Request
@@ -17,7 +17,7 @@ This skill creates the PR and nothing else. It never commits, amends or force-pu
 
 ### Unattended
 
-When the invocation asks for an unattended PR, open it **ready for review** and skip the confirmation of step 7, whatever the preferences say: the caller's own checkpoints already approved the change, and CI only runs the full pipeline on an open PR. The caller pushes the branch first. Every other step runs as written, evidence included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
+When the invocation asks for an unattended PR, open it **ready for review** and skip the confirmation of step 8, whatever the preferences say: the caller's own checkpoints already approved the change, and CI only runs the full pipeline on an open PR. The caller pushes the branch first. Every other step runs as written, evidence and review guide included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
 
 ## Workflow
 
@@ -72,7 +72,7 @@ Problem and Solution are where the writing happens, whatever fragment follows th
 
 - **Small, self-explanatory PR** (a fix or a tweak, one or two commits, small diff): one or two sentences, straight to the point. If the title and diff already make the intent obvious, don't restate them at length. Padding a small PR buries the signal.
 - **Medium PR**: a short list of the meaningful changes, each with a clause of rationale where it isn't obvious.
-- **Large PR (~500+ lines), especially features and refactors**: walk through each meaningful change and justify it. For a refactor, say what moved and why the new shape is better; for a feature, cover the main pieces and the decisions behind them — trade-offs weighed, alternatives rejected, follow-ups left. Treat this as required: at this size the reviewer can't reconstruct the intent from the diff, and a bare change list forces them to reverse-engineer your reasoning. The justification *is* the deliverable.
+- **Large PR (~500+ lines), especially features and refactors**: walk through each meaningful change and justify it. For a refactor, say what moved and why the new shape is better; for a feature, cover the main pieces and the decisions behind them — trade-offs weighed, alternatives rejected, follow-ups left. Treat this as required: at this size the reviewer can't reconstruct the intent from the diff, and a bare change list forces them to reverse-engineer your reasoning. The justification *is* the deliverable. When step 7 writes a review guide, the walkthrough moves there and the Solution keeps the key decisions in a few lines.
 
 Length is proportional both ways. A one-line fix gets a one-line solution; a 500-line refactor gets a real walkthrough, but even there each point is a sentence or two of substance, not a paragraph of context. `detail: minimal` collapses this to a couple of sentences regardless of size, and `thorough` walks through the changes even on small PRs.
 
@@ -105,11 +105,22 @@ Read a reference only when its row applies, never up front. Never record a video
 
 The evidence goes where the fragment already asks for it — `Shape before and after` for a refactor's diagrams, `Screenshots` for a feature, `Reproduction` for a fix's Before. When the fragment has no place for it, give it a section of its own, `## Evidence` (translated), after the fragment.
 
-### 7. Show the draft and confirm
+### 7. Decide the review guide
 
-With `confirm_before_create` on, show the proposed title and body and wait for confirmation or edits. A PR is visible to the team the moment it exists and can't be quietly unsent, so don't skip this because the user asked for autonomy earlier in the session.
+Some PRs are too large for the body to hand over their context. For those, write a **review guide**, a walkthrough with a reading order, a diagram of the change's shape and the decisions behind it, and publish it as a pull request artifact. The body stays the summary and links to it. Follow `review_guide`. With `auto`, the default, write one when either holds:
 
-### 8. Create the PR
+- the diff is large, about 500 changed lines or more, generated files and lockfiles aside;
+- the change spreads across several modules or layers, so a reviewer would have to rebuild the order to read it in.
+
+Otherwise no guide: on a small or medium PR the body already carries the context, and a second document is one more thing to read. `always` writes one for every PR that is not docs, config or tests only; `never` turns the step off.
+
+When a guide applies, read [references/review-guide.md](references/review-guide.md) and write it. The body does not mention it yet: step 10 adds the link once the guide is published. Keep the Solution itself to its usual summary: the walkthrough lives in the guide.
+
+### 8. Show the draft and confirm
+
+With `confirm_before_create` on, show the proposed title and body, and the review guide when there is one, and wait for confirmation or edits. A PR is visible to the team the moment it exists and can't be quietly unsent, so don't skip this because the user asked for autonomy earlier in the session.
+
+### 9. Create the PR
 
 Use a HEREDOC so the body renders correctly:
 
@@ -127,6 +138,10 @@ EOF
 ```
 
 Add `--base <branch>` when the detected base isn't right, `--assignee <assignee>` unless it's `none`, `--draft` per `draft`, `--reviewer` / `--label` for each configured entry, and one `--attach` per screenshot or video the body references. Return the PR URL when it's created.
+
+### 10. Publish the review guide
+
+When step 7 wrote a guide, publish it as [references/review-guide.md](references/review-guide.md) says. Once `publish` succeeds, add one line at the top of the Solution, `📖 Review guide: <artifact URL>` (translated), with `gh pr edit --body-file`. When it can't be published, leave the body as it is and tell the user why and how to enable it.
 
 ## Examples
 
@@ -228,7 +243,7 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 - Don't invent a ticket id. If you don't have one and the tracker requires it, ask.
 - Don't push, force-push, commit or amend beyond what `push` allows.
 - Don't hardcode a tracker URL, a ticket prefix, a template heading or a scope convention into this skill. Those belong in the preferences file, which is the whole point of it.
-- Don't pad a small PR — and don't under-document a large one. A 500+-line feature or refactor that lists changes without justifying them is incomplete.
+- Don't pad a small PR — and don't under-document a large one. A 500+-line feature or refactor that lists changes without justifying them, in the Solution or in its review guide, is incomplete.
 - Don't dump raw `git log` output as the Solution. Summarise.
 - Don't write a title that describes the mechanism or hides behind a vague verb; say what the PR achieves.
 - Don't open Problem or Solution with a preamble or restate the title in them. Lead with the fact.
@@ -238,4 +253,5 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 - Don't leave evidence out because the PR is small or because the prose already names the values; and don't add the wrong kind. Screenshots of a backend change, a diagram of a refactor that moved nothing between components, or a video nobody asked for cost the reviewer a read and prove nothing.
 - Don't stack fragments for two or three kinds of change. One PR, one kind, whatever the diff also happens to touch.
 - Don't write in the conversation's language when `language` says otherwise.
+- Don't publish a review guide for a PR the body already explains, and don't copy the guide's walkthrough into the body.
 - Don't rate the merge risk by how confident you are in the change; rate it by what in production it touches.

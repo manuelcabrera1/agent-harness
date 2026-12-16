@@ -45,7 +45,7 @@ Group the questions like this, four or fewer per call:
 
 Where to save it is a fifth question worth asking only when the answers actually split — a tracker or template that belongs to one repo alongside a voice that doesn't. Otherwise write everything globally; that's the common case, and one file is easier to find later.
 
-Don't ask about the rest of the schema. `alerts`, `detail`, `title.*`, `change_type`, `template.extra`, `reviewers`, `labels` and the two footer switches all have defaults that are right for almost everyone; they exist in the file so someone who wants to hand-tune can, not because they earn a question.
+Don't ask about the rest of the schema. `alerts`, `detail`, `review_guide`, `title.*`, `change_type`, `template.extra`, `reviewers`, `labels` and the two footer switches all have defaults that are right for almost everyone; they exist in the file so someone who wants to hand-tune can, not because they earn a question.
 
 After writing, show the user the file and its path, so editing it by hand later is obvious.
 
@@ -112,6 +112,8 @@ In every template file, angle-bracket text (`<one or two sentences...>`) is an i
 **`detail`** — how much Solution a PR gets. **`proportional`** scales it to the diff, which is the behaviour SKILL.md describes in full and the right answer nearly always. `minimal` keeps it to a couple of sentences whatever the size, for teams that do their reviewing in the diff; `thorough` walks through the meaningful changes even on small PRs.
 
 **`alerts`** — GitHub alert blocks (`> [!WARNING]`). **`sparing`** applies the test in SKILL.md, meaning most PRs get none; `never` forbids them; `allowed` relaxes the bar but still won't add one just to decorate.
+
+**`review_guide`** — when to publish a review guide as a pull request artifact. **`auto`** writes one for large PRs and PRs that spread across several modules, as SKILL.md describes; `always` writes one for every PR that is not docs, config or tests only; `never` turns it off, for repos where pull request artifacts are not enabled.
 
 **`push`** — what to do when the branch has no upstream. **`never`** stops and tells the user to push; `ask` offers to run `git push -u origin HEAD`; `auto` pushes and says so. Nothing here ever commits, amends or force-pushes, whatever this is set to.
 
