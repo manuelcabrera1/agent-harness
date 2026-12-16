@@ -75,6 +75,16 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertIn("owner/repo", result.stderr)
         self.assertIn(str(self.home / ".claude/harness/projects/owner/repo"), result.stderr)
 
+    def test_a_missing_file_offers_harness_setup(self):
+        self.with_origin("git@github.com:acme/shop.git")
+
+        result = self.resolve("tracker.md")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("tracker.md", result.stderr)
+        self.assertIn("acme/shop", result.stderr)
+        self.assertTrue(result.stderr.strip().endswith("run /harness-setup to create it"), result.stderr)
+
     def test_a_file_in_a_folder_of_the_project_config_resolves(self):
         self.with_origin("git@github.com:owner/repo.git")
         project_file = self.write_project("owner/repo", "create-pr/preferences.md")
@@ -130,6 +140,12 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("no origin remote", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+    def test_a_checkout_without_origin_does_not_offer_harness_setup(self):
+        result = self.resolve("workflow.md")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("harness-setup", result.stderr)
 
 
 class RepoConventionsTest(unittest.TestCase):
