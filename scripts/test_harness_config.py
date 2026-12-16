@@ -141,6 +141,24 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertIn("no origin remote", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_target_names_where_a_project_file_is_written(self):
+        self.with_origin("git@github.com:acme/shop.git")
+
+        result = self.resolve("--target", "workflow.md")
+
+        self.assertResolvesTo(result, self.home / ".claude/harness/projects/acme/shop/workflow.md")
+
+    def test_target_never_points_outside_the_harness_config(self):
+        self.with_origin("git@github.com:acme/shop.git")
+        escape = os.path.relpath(self.checkout / "workflow.md", self.home / ".claude/harness/projects/acme/shop")
+        for name in (escape, str(self.checkout / "workflow.md"), ".."):
+            with self.subTest(name=name):
+                result = self.resolve("--target", name)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_a_checkout_without_origin_does_not_offer_harness_setup(self):
         result = self.resolve("workflow.md")
 
