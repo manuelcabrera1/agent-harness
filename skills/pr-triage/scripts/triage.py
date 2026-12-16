@@ -9,7 +9,7 @@
                                          dropping (on stderr) the PRs no longer worth reviewing
 
 <ids> are the group numbers the report prints, comma separated (`1,3`), or `none`.
-Config: pr-triage.json in the global config (~/.claude/harness/). State: ~/.claude/pr-triage/.
+Config: ~/.claude/pr-triage/config.json. State: ~/.claude/pr-triage/.
 """
 
 import argparse
@@ -23,11 +23,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-import harness_config  # noqa: E402
-
-CONFIG_PATH = harness_config.harness_dir() / "pr-triage.json"
 STATE_DIR = Path.home() / ".claude" / "pr-triage"
+CONFIG_PATH = STATE_DIR / "config.json"
 STATE_PATH = STATE_DIR / "state.json"
 RUNS_DIR = STATE_DIR / "runs"
 PROFILE_TTL_SECONDS = 24 * 3600
