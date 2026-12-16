@@ -95,23 +95,21 @@ flowchart TD
 
 ## Configure
 
-Config lives outside the repo, in two layers under `~/.claude/harness/`:
+Config lives outside the repo, in the **project config**, `~/.claude/harness/projects/<owner>/<repo>/`: everything a skill reads for one project, from its tracker, ids and branches to its version control, commits, bots and linters. It is named by the **project key**, the `owner/repo` of the checkout's `origin` remote in lowercase, so linked worktrees and fresh clones find it.
 
-- The **global config**, `~/.claude/harness/`, holds what is personal in every project: your version-control and commit habits, `pr-triage.json`.
-- The **project config**, `~/.claude/harness/projects/<owner>/<repo>/`, holds what belongs to one project: its tracker, ids, branches, bots and linters. It is named by the **project key**, the `owner/repo` of the checkout's `origin` remote in lowercase, so linked worktrees and fresh clones find it.
+The project config is the only layer ([ADR 0003](docs/adr/0003-config-per-project-only.md)). Projects that share habits repeat them, and the habits you keep everywhere, such as version control, commit style or tone, live in your `~/.claude/CLAUDE.md`, which Claude Code loads in every project. Where the project config and `CLAUDE.md` disagree, the project config wins. Copy the files you need from `config.example/` into the project config and fill them in.
 
-A project file replaces the global file of the same name, whole. Copy the files you need from `config.example/` into the layer they belong to and fill them in.
+| File | Holds |
+|---|---|
+| `tracker.md` | the tracker adapter (operations: create, create child, block, start, read, edit…), status lifecycle, title and body templates |
+| `workflow.md` | ticket id and branch patterns, version-control commands, commit conventions, linters |
+| `conventions.json` | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-pointer` and `--record-answer` |
 
-| File | Layer | Holds |
-|---|---|---|
-| `tracker.md` | project only | the tracker adapter (operations: create, create child, block, start, read, edit…), status lifecycle, title and body templates |
-| `workflow.md` | global or project | ticket id and branch patterns, version-control commands, commit conventions, linters |
-| `pr-triage.json` | global only | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
-| `conventions.json` | project only | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-pointer` and `--record-answer` |
+Skills read these files through `scripts/harness_config.py <file>`, which prints its path for the current checkout. When the project config lacks the file, or the checkout has no `origin`, it fails naming the file and the project key, and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
 
-Skills read `tracker.md` and `workflow.md` through `scripts/harness_config.py <file>`, which prints its path for the current checkout; `pr-triage`'s script reads `pr-triage.json` from the global config. When a file is in neither layer, or the checkout has no `origin`, it fails and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
+`pr-triage` ranks your review queue across every repo, so its config belongs to no project: it lives next to its state, in `~/.claude/pr-triage/config.json`, and `config.example/pr-triage.json` documents every field.
 
-**Repo conventions** rank above both layers: the repo's PR template, issue templates, commitlint config and `CONTRIBUTING.md`, tracked or not. `harness_config.py --conventions` finds them live, and skills follow them: commitlint validates commit messages in place of `workflow.md`'s commit rules, `create-ticket` writes GitHub issues to the repo's issue template, and `build`, `create-pr` and `review-loop` read `CONTRIBUTING.md`. When a recorded pointer disagrees with the files, several candidates exist, a convention clashes with a config file, or a rule reads more than one way, the skill stops and asks, then offers to record the answer. [docs/repo-conventions.md](docs/repo-conventions.md) has the details.
+**Repo conventions** rank above the project config: the repo's PR template, issue templates, commitlint config and `CONTRIBUTING.md`, tracked or not. `harness_config.py --conventions` finds them live, and skills follow them: commitlint validates commit messages in place of `workflow.md`'s commit rules, `create-ticket` writes GitHub issues to the repo's issue template, and `build`, `create-pr` and `review-loop` read `CONTRIBUTING.md`. When a recorded pointer disagrees with the files, several candidates exist, a convention clashes with a config file, or a rule reads more than one way, the skill stops and asks, then offers to record the answer. [docs/repo-conventions.md](docs/repo-conventions.md) has the details.
 
 `create-pr` keeps its own preferences in `~/.claude/create-pr/preferences.md`; it runs a setup interview the first time.
 
