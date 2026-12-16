@@ -8,11 +8,11 @@ disable-model-invocation: true
 
 Pick the flow from the prompt, announce it in one line, and invoke it with the prompt as its input. Reply in the language the user wrote in.
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`).
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. Resolve `workflow.md` only to match a ticket id; when it fails, route without the id pattern.
 
 | Signal in the prompt | Flow |
 |---|---|
-| A ticket id (the pattern in the harness config's `workflow.md`), or a concrete change to make: «implementa», «añade», «haz que…» | `build` |
+| A ticket id (the pattern in the config's `workflow.md`), or a concrete change to make: «implementa», «añade», «haz que…» | `build` |
 | Something broken: «por qué falla», «está roto», an error, a stack trace, a failing test | `diagnose` |
 | An initiative or a plan to shape: «nos llega una iniciativa», «se quiere plantear», «producto pide» | `design` |
 | A question to answer: «investiga cómo funciona», «dónde se…», «qué opinas de» | `explore` |

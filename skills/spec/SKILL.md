@@ -7,9 +7,9 @@ description: Turn a closed design in the conversation into an epic ticket whose 
 
 Read `~/.agents/skills/to-spec/SKILL.md` and follow it, with the changes below. Where they disagree, these win.
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`).
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message.
 
-- **Tracker**: it is described in the harness config's `tracker.md`; read that file in place of running `/setup-matt-pocock-skills`.
+- **Tracker**: it is described in the config's `tracker.md`; read it in place of running `/setup-matt-pocock-skills`.
 - **Seams (step 2)**: record them in the testing-decisions section and move on. The concrete tests are approved later, at `/build`'s checkpoint, before any code exists.
 - **Template (step 3)**: write the config's **Epic body**, in the config's language, in place of the `spec-template`; its sections carry the `spec-template` ones under the team's headings. Title per the config.
 - **Publish (step 3)**: **create** the epic with no further confirmation: the design session already approved its decisions. The triage role becomes whatever the config maps it to.

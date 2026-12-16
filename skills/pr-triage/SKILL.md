@@ -40,7 +40,7 @@ Then record it: `python3 SCRIPTS/triage.py record --run <file> --human <ids> --a
 
 With no AI groups, the run ends after a one-line summary.
 
-Otherwise fetch the remote once with the version-control tool the harness config names (`workflow.md` in the `.config/` directory two levels above this skill's real directory) in each repo involved (plain `git fetch origin` in a repo GitButler does not manage, one with no `gitbutler/workspace` branch), so the agents find every head locally without racing on the same fetch. Then:
+Otherwise fetch the remote once with the version-control tool the repo's config names (its `workflow.md`, resolved by running `python3 <harness>/scripts/harness_config.py workflow.md` in that repo, `<harness>` being two levels above this skill's real directory; when it fails, stop and relay its message) in each repo involved (plain `git fetch origin` in a repo GitButler does not manage, one with no `gitbutler/workspace` branch), so the agents find every head locally without racing on the same fetch. Then:
 
 ```
 python3 SCRIPTS/triage.py groups --run <file> --ids <ai ids>
@@ -54,4 +54,4 @@ The run is done when the workflow returns. Close with one line per PR: number, e
 
 ## Config
 
-`pr-triage.json` in the harness's `.config/` directory, two levels above this skill's real directory, which is gitignored; `config.example/pr-triage.json` documents every field. Without the file every field takes its default. The queue spans every repo on GitHub. Local clones are found by their `origin` remote one level under each `clone_roots` directory (default `~/github`); `repos` maps `owner/name` to a clone that lives elsewhere. A repo with no clone scores no proximity and stays with the user. The proximity profile (the paths the user committed to over `profile_since`) is cached per repo for a day in `~/.claude/pr-triage/profiles/`; delete the file to rebuild it.
+`pr-triage.json` in the global config, `~/.claude/harness/`, where the script reads it; `config.example/pr-triage.json` documents every field. Without the file every field takes its default. The queue spans every repo on GitHub. Local clones are found by their `origin` remote one level under each `clone_roots` directory (default `~/github`); `repos` maps `owner/name` to a clone that lives elsewhere. A repo with no clone scores no proximity and stays with the user. The proximity profile (the paths the user committed to over `profile_since`) is cached per repo for a day in `~/.claude/pr-triage/profiles/`; delete the file to rebuild it.
