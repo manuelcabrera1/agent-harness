@@ -1,6 +1,6 @@
 # agent-harness
 
-A workflow for coding agents, from the first prompt to an open PR with green CI: a router, four flows, the skills they chain, and one place for the config they share. Built for [Claude Code](https://claude.com/claude-code) skills on top of [mattpocock/skills](https://github.com/mattpocock/skills).
+A workflow for coding agents, from the first prompt to an open PR with green CI: a router, five flows, the skills they chain, and one place for the config they share. Built for [Claude Code](https://claude.com/claude-code) skills on top of [mattpocock/skills](https://github.com/mattpocock/skills).
 
 ## Why
 
@@ -21,6 +21,7 @@ flowchart TD
     R --> EX
     R --> DG
     R --> BD
+    R --> BK
 
     subgraph DS ["/design"]
       G[grilling] --> SZ{epic?}
@@ -45,9 +46,14 @@ flowchart TD
       C2 --> VF[verify · full suite] --> CS[commit-split] --> PR[create-pr · open] --> TS[tracker-sync] --> BS[babysit-pr]
     end
 
+    subgraph BK ["/build-stack"]
+      GT[/"⏸ structure + open decisions"/] --> SL[one /build per slice, stacked PRs]
+    end
+
+    TQ -- epic --> BK
     RP -- fix now --> BD
     RP -- later --> CT2[create-ticket]
-    TK -. new session .-> BD
+    TK -. new session .-> BK
     CT1 -. new session .-> BD
 ```
 
@@ -55,7 +61,8 @@ flowchart TD
 |---|---|---|
 | `/design` | an initiative or a plan | tickets in the tracker; the session ends there |
 | `/diagnose` | something broken | the cause and a red regression test, handed to `/build` or left as a ticket |
-| `/build` | a ticket or a concrete change | an open PR with green CI; a ticket is created first when there is none |
+| `/build` | a ticket or a concrete change | an open PR with green CI; a ticket is created first when there is none; an epic goes to `/build-stack` |
+| `/build-stack` | an epic whose sub-issues carry blocking edges | one PR per sub-issue, stacked in blocking order, each slice's agent visible in herdr; never merged |
 | `/explore` | a bounded question | an answer with `file:line` evidence |
 
 ## Skills
@@ -63,7 +70,7 @@ flowchart TD
 | Skill | Kind | Role |
 |---|---|---|
 | `dev` | own, user-invoked | router |
-| `design`, `build`, `explore` | own | flows |
+| `design`, `build`, `build-stack`, `explore` | own | flows |
 | `diagnose` | wraps `diagnosing-bugs` | stops at red and hands over |
 | `grilling` | takes the place of `grilling` | assumed decisions in one block, at most three open questions per round; every skill that invokes `grilling` (`grill-with-docs`, `wayfinder`, `triage`) gets this version |
 | `spec`, `tickets` | wrap `to-spec`, `to-tickets` | publish through the shared tracker config |
