@@ -4,6 +4,8 @@
   stack.py check --epic <epic.json> <sub-issue.json>...   print the slices in order
   stack.py plan  --epic <epic.json> <sub-issue.json>...   the same, and write ~/.claude/stack/<epic>.md
   stack.py record <epic> <ticket> [--pane] [--branch] [--pr] [--state]   update one slice's row
+  stack.py next <epic> --default-branch <b>   the slice to start, its position, base and next ticket
+  stack.py turn <epic> <ticket> take [--wait] | release   queue for or give back the write turn
   stack.py watch <epic> [--once]   watch every started slice until something happens
 
 Each file is the JSON the tracker's **read** operation prints. check and plan exit 1, listing every
@@ -14,9 +16,16 @@ watch reads each started slice's agent (`herdr agent get slice-<n>`) and its sta
 every milestone in the ledger, raises a herdr notification named after the slice's ticket when an
 agent settles with nothing to report or a slice is blocked, prints each event and exits. Once a
 slice's PR is open its agent settles on every CI event, so only herdr's question UI counts then.
+A slice reaching pr-open releases its write turn; a ledger all ci-green is notified once.
+
+next starts a slice only once every slice before it in the ledger has a pushed PR (pr-open or
+ci-green), so a re-run resumes without redoing finished slices. The write turn is a FIFO queue in
+~/.claude/stack/<epic>-turn.json: its first ticket is the only agent writing to the checkout.
 """
 
 import argparse
+import contextlib
+import fcntl
 import heapq
 import json
 import subprocess
@@ -100,6 +109,7 @@ def check_structure(issues):
 
 COLUMNS = ["order", "ticket", "blocked by", "state", "pane", "branch", "PR", "CI"]
 SETTLED = {"idle", "done", "blocked"}
+PUSHED = {"pr-open", "ci-green"}
 POLL_SECONDS = 15
 
 
@@ -175,8 +185,17 @@ def watch_once(epic):
     ledger = Ledger(epic)
     seen_path = stack_dir() / f"{epic}-watch.json"
     seen = json.loads(seen_path.read_text()) if seen_path.exists() else {}
+    for row in ledger.slices():
+        ticket = ticket_number(row["ticket"])
+        if row["state"] == "ci-green" and read_status(epic, ticket).get("state") == "pr-open":
+            ledger.record(ticket, state="pr-open")
+            seen.pop("done", None)
     watched = [row for row in ledger.slices() if row["pane"] and row["state"] != "ci-green"]
     if not watched:
+        if all(row["state"] == "ci-green" for row in ledger.slices()) and not seen.get("done"):
+            seen["done"] = True
+            seen_path.write_text(json.dumps(seen))
+            notify(f"#{epic} stack is open and green", "Every PR is open with CI green. Nothing was merged.")
         return None
     events = []
     for row in watched:
@@ -190,6 +209,8 @@ def watch_once(epic):
             row["PR"],
         )
         if milestone:
+            if state in PUSHED and not row["PR"]:
+                Turn(epic).release(ticket)
             ledger.record(ticket, state=state, branch=status.get("branch"), PR=status.get("pr"))
             if state == "blocked":
                 reason = status.get("blocked", "")
@@ -216,6 +237,63 @@ def watch_once(epic):
     return events
 
 
+def next_slice(epic, default_branch):
+    rows = Ledger(epic).slices()
+    for position, row in enumerate(rows, start=1):
+        if row["state"] == "pending":
+            base = rows[position - 2]["branch"] if position > 1 else default_branch
+            above = f"#{ticket_number(rows[position]['ticket'])}" if position < len(rows) else "none"
+            return f"start: {row['ticket']}\nposition: {position}/{len(rows)}\nbase: {base}\nnext: {above}"
+        if row["state"] not in PUSHED:
+            return f"wait: {row['ticket']} has no PR yet"
+    return "none: every slice has started"
+
+
+class Turn:
+    """The FIFO queue of the write turn. Watch, the orchestrator and babysit agents update it at
+    once, so every read-modify-write runs under an exclusive lock."""
+
+    def __init__(self, epic):
+        self.path = stack_dir() / f"{epic}-turn.json"
+        self.lock = stack_dir() / f"{epic}-turn.lock"
+
+    @contextlib.contextmanager
+    def _queue(self):
+        with open(self.lock, "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            queue = json.loads(self.path.read_text())["queue"] if self.path.exists() else []
+            yield queue
+            self.path.write_text(json.dumps({"queue": queue}))
+
+    def take(self, ticket):
+        with self._queue() as queue:
+            if ticket not in queue:
+                queue.append(ticket)
+            return queue[0]
+
+    def release(self, ticket):
+        with self._queue() as queue:
+            if ticket in queue:
+                queue.remove(ticket)
+
+
+def slice_label(epic, ticket):
+    rows = Ledger(epic).slices()
+    return next((row["ticket"] for row in rows if ticket_number(row["ticket"]) == ticket), f"#{ticket}")
+
+
+def take_turn(epic, ticket, wait):
+    holder = Turn(epic).take(ticket)
+    while wait and holder != ticket:
+        time.sleep(POLL_SECONDS)
+        holder = Turn(epic).take(ticket)
+    if holder == ticket:
+        print(f"turn: {slice_label(epic, ticket)}")
+        return
+    print(f"wait: {slice_label(epic, holder)} holds the write turn")
+    sys.exit(1)
+
+
 def watch(epic, once):
     while True:
         events = watch_once(epic)
@@ -240,6 +318,14 @@ def main():
     record.add_argument("ticket")
     for column in ("pane", "branch", "pr", "state"):
         record.add_argument(f"--{column}")
+    following = sub.add_parser("next")
+    following.add_argument("epic")
+    following.add_argument("--default-branch", required=True)
+    turn = sub.add_parser("turn")
+    turn.add_argument("epic")
+    turn.add_argument("ticket")
+    turn.add_argument("action", choices=["take", "release"])
+    turn.add_argument("--wait", action="store_true")
     watcher = sub.add_parser("watch")
     watcher.add_argument("epic")
     watcher.add_argument("--once", action="store_true")
@@ -247,6 +333,15 @@ def main():
 
     if args.command == "record":
         Ledger(args.epic).record(args.ticket, pane=args.pane, branch=args.branch, PR=args.pr, state=args.state)
+        return
+    if args.command == "next":
+        print(next_slice(args.epic, args.default_branch))
+        return
+    if args.command == "turn":
+        if args.action == "release":
+            Turn(args.epic).release(args.ticket)
+        else:
+            take_turn(args.epic, args.ticket, args.wait)
         return
     if args.command == "watch":
         watch(args.epic, args.once)

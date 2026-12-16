@@ -5,7 +5,7 @@ description: Implement a refined epic as a stack of PRs, one per sub-issue, with
 
 # build-stack
 
-From an epic whose sub-issues carry blocking edges to a planned **stack**: one **slice** per open sub-issue, one branch and one PR each, in topological order. This skill implements; it never designs or merges. Reply to the user in the language they wrote in.
+From an epic whose sub-issues carry blocking edges to a **stack** open and green: one **slice** per open sub-issue, one branch and one PR each, in topological order. This skill implements; it never designs or merges. Reply to the user in the language they wrote in.
 
 ## 1. herdr
 
@@ -42,28 +42,43 @@ Done when no open decision is left in any slice.
 
 Run `python3 SCRIPTS/stack.py plan` with the same files. It writes the **ledger**, `~/.claude/stack/<epic>.md`, one `pending` row per slice, and leaves an existing ledger untouched. Show the user the slices in order and the ledger's path.
 
+An existing ledger means a past run stopped: this run **resumes** from it. The ledger is the source of truth for every slice already started: steps 7 and 8 start only what is left and watch what is running.
+
 ## 6. Explore
 
 The **notes** are one exploration every slice's agent shares, at `~/.claude/stack/<epic>-notes.md` beside the ledger. When they exist, a past run wrote them: reuse them. Otherwise explore the code the epic touches once and write them: where each slice's change lives, the prior art to copy, the repo's conventions, the commands that test it. Write pointers to files and commands, not their content. Done when every slice can start from the notes without exploring the same ground again.
 
 ## 7. Start a slice
 
-The slice is the first `pending` row of the ledger. Name it by what it implements, `#<ticket> <title>`, wherever it appears: its pane, the ledger, the notifications and your messages to the user.
+Run `python3 SCRIPTS/stack.py next <epic> --default-branch <the repo's default branch>`. It reads the ledger and prints one of:
 
-1. **Pane.** When no slice of the ledger has a pane yet, open the epic's tab with `herdr tab create --label "#<epic> <epic title>" --cwd <checkout> --no-focus`: its root pane (`.result.root_pane.pane_id`) hosts the slice. Otherwise split the pane of the last started slice (`.result.agent.pane_id` of `herdr agent get slice-<n>`) with `herdr pane split <pane> --direction down --cwd <checkout> --no-focus` and take `.result.pane.pane_id`. Then `herdr pane rename <pane> "#<ticket> <ticket title>"`.
-2. **Agent.** `herdr agent start slice-<ticket> --kind claude --pane <pane>`, then `python3 SCRIPTS/stack.py record <epic> <ticket> --pane slice-<ticket> --state running`.
-3. **Brief.** Send it with `herdr agent prompt slice-<ticket> "<brief>" --wait --until working`, so the agent is already at work when the watch first looks. It carries pointers, so the agent reads the source of truth itself.
+- `start:` the slice to start, with its `position`, its `base` (the branch of the slice below, or the default branch for the first) and the `next` ticket above it (`none` at the top);
+- `wait:` the started slice still short of a pushed PR: a slice starts only once the one below is committed and pushed. Go to step 8;
+- `none:` every slice has started. Go to step 8.
+
+Name the slice by what it implements, `#<ticket> <title>`, wherever it appears: its pane, the ledger, the notifications and your messages to the user.
+
+1. **Turn.** Run `python3 SCRIPTS/stack.py turn <epic> <ticket> take --wait` in the background, and go on once it prints `turn:`. The slice now holds the **write turn** (step 8).
+2. **Pane.** When no slice of the ledger has a pane yet, open the epic's tab with `herdr tab create --label "#<epic> <epic title>" --cwd <checkout> --no-focus`: its root pane (`.result.root_pane.pane_id`) hosts the slice. Otherwise split the pane of the last started slice (`.result.agent.pane_id` of `herdr agent get slice-<n>`) with `herdr pane split <pane> --direction down --cwd <checkout> --no-focus` and take `.result.pane.pane_id`. Then `herdr pane rename <pane> "#<ticket> <ticket title>"`.
+3. **Agent.** `herdr agent start slice-<ticket> --kind claude --pane <pane>`, then `python3 SCRIPTS/stack.py record <epic> <ticket> --pane slice-<ticket> --state running`.
+4. **Brief.** Send it with `herdr agent prompt slice-<ticket> "<brief>" --wait --until working`, so the agent is already at work when the watch first looks. It carries pointers, so the agent reads the source of truth itself.
 
    ```
-   /build #<ticket> in stack mode: slice <k>/<total> of epic #<epic>. Read instead of expecting context: the epic and your ticket in the tracker, the notes ~/.claude/stack/<epic>-notes.md, the ledger ~/.claude/stack/<epic>.md. Base: <branch>. Next: #<next ticket>. Status file: ~/.claude/stack/<epic>-status/<ticket>.md.
+   /build #<ticket> in stack mode: slice <position> of epic #<epic>. Read instead of expecting context: the epic and your ticket in the tracker, the notes ~/.claude/stack/<epic>-notes.md, the ledger ~/.claude/stack/<epic>.md. Base: <base>. Next: <next>. Status file: ~/.claude/stack/<epic>-status/<ticket>.md.
    ```
-
-   `<k>/<total>` is the slice's row in the ledger. The base is the branch of the slice below it, or the default branch for the first; with no slice above, the next is `none`.
 
 Done when `slice-<ticket>` is working on its brief and its ledger row reads `running`.
 
 ## 8. Watch
 
-The user answers each agent in its pane: its checkpoints and questions are theirs to settle. You keep every started slice in sight: run `python3 SCRIPTS/stack.py watch <epic>` in the background. It records each milestone of a slice's status file in the ledger, raises a herdr notification when an agent waits for the user or a slice is blocked, prints what happened and exits. Each time it exits, tell the user each event in one line and run it again.
+The user answers each agent in its pane: its checkpoints and questions are theirs to settle. You keep every started slice in sight: run `python3 SCRIPTS/stack.py watch <epic>` in the background. It records each milestone of a slice's status file in the ledger, raises a herdr notification when an agent waits for the user or a slice is blocked, prints what happened and exits. Each time it exits, tell the user each event in one line, run step 7's `next` again, and run `watch` again.
 
-Done when every started slice is `ci-green`.
+**Write turn.** The slices share one checkout, so one agent writes at a time: the first of the queue in `~/.claude/stack/<epic>-turn.json`. A slice's implementer holds the turn from its start until its PR opens, when `watch` hands it to the next in the queue. A lower slice's `babysit-pr` queues for it before each fix and releases it after pushing, so a fix never mixes with the uncommitted work of the slice above.
+
+When the holder of the turn is gone (its agent has no pane, or `herdr agent start` failed after step 7 took the turn), the queue stops: tell the user who holds it, and once they confirm, run `python3 SCRIPTS/stack.py turn <epic> <ticket> release` for that ticket.
+
+Done when `watch` prints `nothing to watch` and `next` prints `none:`.
+
+## 9. End
+
+`watch` has raised the notification that the stack is open and green. Reply with each slice's PR in stack order, bottom first, its CI and the ledger's path. The stack stays open: merging it is the user's call.
