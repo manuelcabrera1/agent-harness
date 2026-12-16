@@ -345,5 +345,141 @@ class WatchTest(LedgerTest):
         self.assertEqual(self.herdr_calls(), [])
 
 
+THREE_SLICES = """# Ledger epic #40
+
+| order | ticket | blocked by | state | pane | branch | PR | CI |
+|---|---|---|---|---|---|---|---|
+{rows}
+"""
+TITLES = {41: "Store discount codes", 42: "Apply a code to the cart total", 43: "Integration and evidence"}
+
+
+class ThreeSlicesTest(LedgerTest):
+    def write_slices(self, **slices):
+        rows = []
+        for position, ticket in enumerate(TITLES, start=1):
+            state, branch = slices.get(f"s{ticket}", ("pending", ""))
+            pane = "" if state == "pending" else f"slice-{ticket}"
+            rows.append(f"| {position} | #{ticket} {TITLES[ticket]} | - | {state} | {pane} | {branch} | | |")
+        self.ledger.write_text(THREE_SLICES.format(rows="\n".join(rows)))
+
+
+class NextTest(ThreeSlicesTest):
+    def next(self):
+        return self.run_stack("next", "40", "--default-branch", "main")
+
+    def test_waits_while_the_slice_below_has_no_pr(self):
+        self.write_slices(s41=("running", ""))
+
+        result = self.next()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "wait: #41 Store discount codes has no PR yet\n")
+
+    def test_waits_while_the_slice_below_is_blocked_before_its_pr(self):
+        self.write_slices(s41=("blocked", "41-store-codes"))
+
+        result = self.next()
+
+        self.assertTrue(result.stdout.startswith("wait: #41 Store discount codes"), result.stdout)
+
+    def test_starts_the_next_slice_stacked_on_the_branch_below(self):
+        self.write_slices(s41=("pr-open", "41-store-codes"))
+
+        result = self.next()
+
+        self.assertEqual(
+            result.stdout,
+            "start: #42 Apply a code to the cart total\nposition: 2/3\nbase: 41-store-codes\nnext: #43\n",
+        )
+
+    def test_the_bottom_slice_targets_the_default_branch(self):
+        self.write_slices()
+
+        result = self.next()
+
+        self.assertEqual(
+            result.stdout, "start: #41 Store discount codes\nposition: 1/3\nbase: main\nnext: #42\n"
+        )
+
+    def test_resumes_after_the_slices_already_pushed(self):
+        self.write_slices(s41=("ci-green", "41-store-codes"), s42=("pr-open", "42-apply-code"))
+
+        result = self.next()
+
+        self.assertEqual(
+            result.stdout, "start: #43 Integration and evidence\nposition: 3/3\nbase: 42-apply-code\nnext: none\n"
+        )
+
+
+class TurnTest(ThreeSlicesTest):
+    def setUp(self):
+        super().setUp()
+        self.write_slices(s41=("pr-open", "41-store-codes"), s42=("pr-open", "42-apply-code"), s43=("running", ""))
+
+    def turn(self, ticket, action):
+        return self.run_stack("turn", "40", str(ticket), action)
+
+    def test_a_turn_held_above_is_refused_and_queues_the_asker(self):
+        self.turn(43, "take")
+
+        result = self.turn(41, "take")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "wait: #43 Integration and evidence holds the write turn\n")
+        self.assertEqual(json.loads((self.stack / "40-turn.json").read_text()), {"queue": ["43", "41"]})
+
+    def test_an_open_pr_above_hands_the_turn_to_the_next_in_queue(self):
+        self.turn(43, "take")
+        self.turn(41, "take")
+        self.agent("slice-43", "working", 5)
+        self.write_status(43, "branch: 43-evidence\npr: https://pr/9\nstate: pr-open\n")
+
+        self.run_stack("watch", "40", "--once")
+
+        result = self.turn(41, "take")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout, "turn: #41 Store discount codes\n")
+
+    def test_a_slice_seen_first_at_ci_green_still_hands_the_turn_on(self):
+        self.turn(43, "take")
+        self.turn(41, "take")
+        self.agent("slice-43", "working", 5)
+        self.write_status(43, "branch: 43-evidence\npr: https://pr/9\nstate: ci-green\n")
+
+        self.run_stack("watch", "40", "--once")
+
+        self.assertEqual(self.turn(41, "take").returncode, 0)
+
+    def test_a_released_turn_is_free(self):
+        self.turn(41, "take")
+
+        self.turn(41, "release")
+
+        result = self.turn(43, "take")
+        self.assertEqual(result.stdout, "turn: #43 Integration and evidence\n")
+
+
+class StackDoneTest(ThreeSlicesTest):
+    def test_a_stack_all_green_is_notified_once(self):
+        self.write_slices(**{f"s{t}": ("ci-green", f"{t}-branch") for t in TITLES})
+
+        first = self.run_stack("watch", "40")
+        self.run_stack("watch", "40")
+
+        self.assertIn("nothing to watch", first.stdout)
+        [notification] = self.notifications()
+        self.assertIn("#40 stack is open and green", notification)
+
+    def test_a_restacked_slice_back_at_pr_open_holds_the_notification(self):
+        self.write_slices(**{f"s{t}": ("ci-green", f"{t}-branch") for t in TITLES})
+        self.agent("slice-42", "working", 5)
+        self.write_status(42, "branch: 42-branch\npr: https://pr/8\nstate: pr-open\n")
+
+        self.run_stack("watch", "40", "--once")
+
+        self.assertIn("| pr-open |", self.row(42))
+        self.assertEqual(self.notifications(), [])
+
 if __name__ == "__main__":
     unittest.main()
