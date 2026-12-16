@@ -110,5 +110,240 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(result.stdout, "- cycle: #1, #2\n")
 
 
+LEDGER = """# Ledger epic #40
+
+| order | ticket | blocked by | state | pane | branch | PR | CI |
+|---|---|---|---|---|---|---|---|
+| 1 | #41 Store discount codes | - | {state41} | {pane41} | | | |
+| 2 | #42 Apply a code to the cart total | #41 | pending | | | | |
+"""
+
+STUB_HERDR = """#!/bin/sh
+echo "$@" >> "$HERDR_LOG"
+if [ "$1 $2" = "agent get" ]; then
+  [ -f "$STUB_AGENTS/$3.json" ] || { echo '{"error":"agent_not_found"}' >&2; exit 1; }
+  cat "$STUB_AGENTS/$3.json"
+fi
+"""
+
+
+class LedgerTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.stack = self.home / ".claude" / "stack"
+        self.stack.mkdir(parents=True)
+        self.ledger = self.stack / "40.md"
+        self.status = self.stack / "40-status"
+        self.agents = self.home / "agents"
+        self.agents.mkdir()
+        self.log = self.home / "herdr.log"
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        herdr = bin_dir / "herdr"
+        herdr.write_text(STUB_HERDR)
+        herdr.chmod(0o755)
+        self.env = {
+            **os.environ,
+            "HOME": str(self.home),
+            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "HERDR_LOG": str(self.log),
+            "STUB_AGENTS": str(self.agents),
+        }
+
+    def write_ledger(self, state41="pending", pane41=""):
+        self.ledger.write_text(LEDGER.format(state41=state41, pane41=pane41))
+
+    def run_stack(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args], env=self.env, capture_output=True, text=True
+        )
+
+    def row(self, ticket):
+        return next(line for line in self.ledger.read_text().splitlines() if f"| #{ticket} " in line)
+
+    def agent(self, name, status, seq):
+        (self.agents / f"{name}.json").write_text(
+            json.dumps({"result": {"agent": {"name": name, "agent_status": status, "state_change_seq": seq}}})
+        )
+
+    def write_status(self, ticket, text):
+        self.status.mkdir(exist_ok=True)
+        (self.status / f"{ticket}.md").write_text(text)
+
+    def herdr_calls(self):
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def notifications(self):
+        return [call for call in self.herdr_calls() if call.startswith("notification show")]
+
+
+class RecordTest(LedgerTest):
+    def test_records_the_pane_and_state_of_one_slice(self):
+        self.write_ledger()
+
+        result = self.run_stack("record", "40", "41", "--pane", "slice-41", "--state", "running")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | | | |")
+        self.assertEqual(self.row(42), "| 2 | #42 Apply a code to the cart total | #41 | pending | | | | |")
+
+    def test_keeps_the_columns_it_is_not_given(self):
+        self.write_ledger(state41="running", pane41="slice-41")
+
+        result = self.run_stack("record", "40", "41", "--branch", "41-store-codes", "--pr", "https://pr/7")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | 41-store-codes | https://pr/7 | |"
+        )
+
+    def test_refuses_a_ticket_outside_the_ledger(self):
+        self.write_ledger()
+        before = self.ledger.read_text()
+
+        result = self.run_stack("record", "40", "99", "--state", "running")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("#99", result.stderr)
+        self.assertEqual(self.ledger.read_text(), before)
+
+    def test_refuses_an_epic_without_a_ledger(self):
+        result = self.run_stack("record", "77", "41", "--state", "running")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("77.md", result.stderr)
+
+
+class WatchTest(LedgerTest):
+    def setUp(self):
+        super().setUp()
+        self.write_ledger(state41="running", pane41="slice-41")
+
+    def watch(self):
+        return self.run_stack("watch", "40", "--once")
+
+    def test_notifies_by_ticket_when_an_agent_settles_without_a_milestone(self):
+        self.agent("slice-41", "idle", 5)
+
+        result = self.watch()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("#41 Store discount codes waits for you", result.stdout)
+        [notification] = self.notifications()
+        self.assertIn("#41 Store discount codes waits for you", notification)
+        self.assertIn("--sound request", notification)
+        self.assertNotIn("wP:", notification)
+
+    def test_notifies_once_per_settled_state(self):
+        self.agent("slice-41", "idle", 5)
+        self.watch()
+
+        result = self.watch()
+
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(len(self.notifications()), 1)
+
+    def test_notifies_again_when_the_agent_settles_after_working(self):
+        self.agent("slice-41", "idle", 5)
+        self.watch()
+        self.agent("slice-41", "working", 6)
+        self.watch()
+        self.agent("slice-41", "done", 7)
+
+        self.watch()
+
+        self.assertEqual(len(self.notifications()), 2)
+
+    def test_a_working_agent_is_left_alone(self):
+        self.agent("slice-41", "working", 5)
+
+        result = self.watch()
+
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.notifications(), [])
+
+    def test_records_a_milestone_from_the_status_file_without_notifying(self):
+        self.agent("slice-41", "idle", 5)
+        self.write_status(41, "branch: 41-store-codes\npr: https://pr/7\nstate: pr-open\n")
+
+        result = self.watch()
+
+        self.assertEqual(
+            self.row(41),
+            "| 1 | #41 Store discount codes | - | pr-open | slice-41 | 41-store-codes | https://pr/7 | |",
+        )
+        self.assertIn("#41 Store discount codes: pr-open https://pr/7", result.stdout)
+        self.assertEqual(self.notifications(), [])
+
+    def test_a_blocked_slice_is_recorded_and_notified_with_its_reason(self):
+        self.agent("slice-41", "idle", 5)
+        self.write_status(41, "branch: 41-store-codes\nblocked: the push is rejected\n")
+
+        result = self.watch()
+
+        self.assertIn("| blocked |", self.row(41))
+        [notification] = self.notifications()
+        self.assertIn("#41 Store discount codes is blocked", notification)
+        self.assertIn("the push is rejected", notification)
+        self.assertIn("blocked", result.stdout)
+
+    def test_a_slice_that_goes_on_after_a_block_leaves_the_blocked_state(self):
+        self.agent("slice-41", "working", 5)
+        self.write_status(41, "branch: 41-store-codes\nblocked: the push is rejected\n")
+        self.watch()
+        self.write_status(41, "branch: 41-store-codes\npr: https://pr/7\nstate: pr-open\n")
+
+        self.watch()
+
+        self.assertIn("| pr-open |", self.row(41))
+
+    def test_an_open_pr_notifies_only_when_herdr_sees_a_question(self):
+        self.write_ledger(state41="pr-open", pane41="slice-41")
+        self.agent("slice-41", "idle", 5)
+        self.watch()
+        self.agent("slice-41", "blocked", 6)
+
+        result = self.watch()
+
+        self.assertEqual(result.stdout, "#41 Store discount codes waits for you\n")
+        self.assertEqual(len(self.notifications()), 1)
+
+    def test_a_blocked_state_without_a_reason_is_still_notified(self):
+        self.agent("slice-41", "working", 5)
+        self.write_status(41, "state: blocked\n")
+
+        self.watch()
+
+        self.assertIn("| blocked |", self.row(41))
+        self.assertEqual(len(self.notifications()), 1)
+
+    def test_exits_when_no_slice_is_left_to_watch(self):
+        self.write_ledger(state41="ci-green", pane41="slice-41")
+
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "watch", "40"], env=self.env, capture_output=True, text=True, timeout=10
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nothing to watch", result.stdout)
+
+    def test_an_agent_that_is_gone_is_notified(self):
+        result = self.watch()
+
+        self.assertIn("#41 Store discount codes has no agent", result.stdout)
+        self.assertEqual(len(self.notifications()), 1)
+
+    def test_skips_slices_without_a_pane_and_green_slices(self):
+        self.write_ledger(state41="ci-green", pane41="slice-41")
+        self.agent("slice-41", "idle", 5)
+
+        result = self.watch()
+
+        self.assertIn("nothing to watch", result.stdout)
+        self.assertEqual(self.herdr_calls(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
