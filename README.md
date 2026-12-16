@@ -94,15 +94,20 @@ flowchart TD
 
 ## Configure
 
-Copy `config.example/` to `.config/` at the repo root and fill it in. `.config/` is gitignored: it holds your tracker ids, templates and conventions.
+Config lives outside the repo, in two layers under `~/.claude/harness/`:
 
-| File | Holds |
-|---|---|
-| `tracker.md` | the tracker adapter (operations: create, create child, block, start, read…), status lifecycle, title and body templates |
-| `workflow.md` | ticket id and branch patterns, version-control commands, commit conventions, linters |
-| `pr-triage.json` | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
+- The **global config**, `~/.claude/harness/`, holds what is personal in every project: your version-control and commit habits, `pr-triage.json`.
+- The **project config**, `~/.claude/harness/projects/<owner>/<repo>/`, holds what belongs to one project: its tracker, ids, branches, bots and linters. It is named by the **project key**, the `owner/repo` of the checkout's `origin` remote in lowercase, so linked worktrees and fresh clones find it.
 
-Skills find `.config/` two levels above their real directory, so the repo can live anywhere. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
+A project file replaces the global file of the same name, whole. Copy the files you need from `config.example/` into the layer they belong to and fill them in.
+
+| File | Layer | Holds |
+|---|---|---|
+| `tracker.md` | project only | the tracker adapter (operations: create, create child, block, start, read…), status lifecycle, title and body templates |
+| `workflow.md` | global or project | ticket id and branch patterns, version-control commands, commit conventions, linters |
+| `pr-triage.json` | global only | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
+
+Skills read `tracker.md` and `workflow.md` through `scripts/harness_config.py <file>`, which prints its path for the current checkout; `pr-triage`'s script reads `pr-triage.json` from the global config. When a file is in neither layer, or the checkout has no `origin`, it fails and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
 
 `create-pr` keeps its own preferences in `~/.claude/create-pr/preferences.md`; it runs a setup interview the first time.
 
