@@ -8,6 +8,9 @@
                                   root, or drop its pointer
   harness_config.py --record-answer <question> <answer>
                                   record the answer to a doubt about the conventions
+  harness_config.py --record-detected
+                                  record a pointer to every convention detection settles, rebuilding
+                                  a broken conventions.json, and print the conventions as JSON
   harness_config.py --target <file>
                                   print where <file> is written in the project config
 
@@ -159,12 +162,16 @@ def read_recorded(cwd):
 
 
 def record(cwd, section, key, value):
-    path = recorded_path(cwd)
     recorded = read_recorded(cwd)
     if value is None:
         recorded[section].pop(key, None)
     else:
         recorded[section][key] = value
+    write_recorded(cwd, recorded)
+
+
+def write_recorded(cwd, recorded):
+    path = recorded_path(cwd)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(recorded, indent=2) + "\n")
 
@@ -199,6 +206,20 @@ def conventions(cwd):
     return {"root": str(root), "conventions": report, "answers": recorded["answers"]}
 
 
+def record_detected(cwd):
+    try:
+        recorded = read_recorded(cwd)
+    except ConfigError:
+        recorded = {"pointers": {}, "answers": {}}
+        write_recorded(cwd, recorded)
+    for kind, entry in conventions(cwd)["conventions"].items():
+        # Other checkouts of the same origin share these pointers, and lack untracked files.
+        if entry["path"] is not None and entry["tracked"]:
+            recorded["pointers"][kind] = entry["path"]
+    write_recorded(cwd, recorded)
+    return conventions(cwd)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Resolve a config file.")
     action = parser.add_mutually_exclusive_group(required=True)
@@ -206,11 +227,14 @@ def main():
     action.add_argument("--conventions", action="store_true")
     action.add_argument("--record-pointer", nargs=2, metavar=("KIND", "PATH"))
     action.add_argument("--record-answer", nargs=2, metavar=("QUESTION", "ANSWER"))
+    action.add_argument("--record-detected", action="store_true")
     action.add_argument("--target", metavar="FILE")
     args = parser.parse_args()
     try:
         if args.target:
             print(target(args.target, Path.cwd()))
+        elif args.record_detected:
+            print(json.dumps(record_detected(Path.cwd()), indent=2))
         elif args.record_pointer:
             kind, path = args.record_pointer
             if kind not in CONVENTION_FILES:
