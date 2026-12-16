@@ -112,4 +112,5 @@ Invoke `babysit-pr` with the PR, right after the report. The build is done when 
 - **Checkpoints.** The user answers checkpoints 1 and 2 in this pane, as in any build.
 - **Branch.** `commit-split`'s branch stacks on the base: `but branch new <branch> --above <base>`, or a plain new branch when the base is the default branch.
 - **PR.** Ask `create-pr` for an unattended **intermediate PR** with the epic, the base, the position and the next ticket.
-- **Status file.** It is how the orchestrator follows you: `key: value` lines it reads on its own. After the PR opens, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; when `babysit-pr` sees the checks green, set `state: ci-green`. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
+- **Babysit.** Invoke `babysit-pr` with the epic and this ticket, so each fix waits for the stack's write turn.
+- **Status file.** It is how the orchestrator follows you: `key: value` lines it reads on its own. After the PR opens, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; each time `babysit-pr` sees the checks green, set `state: ci-green`. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.

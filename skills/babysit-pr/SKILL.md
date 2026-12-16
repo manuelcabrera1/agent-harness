@@ -55,3 +55,15 @@ Write every reply in the voice of `pr-review`: read its step 6 (`pr-review/SKILL
 
 - Before committing a fix, run the tests of the files it touches, typecheck and the lint `workflow.md` names. Commit it as a new commit on the PR's branch, with its message written and validated as `commit-split`'s **Plan** says (the repo's commitlint before `workflow.md`'s **Commits**), using `workflow.md`'s **Commit** command, and push with its **Push**.
 - Update the branch from its base with `workflow.md`'s **Update from base**. It rebases every applied branch: when the workspace holds branches other than this PR's, ask the user first.
+
+## In a stack
+
+When `build` runs in stack mode, it names the epic and the slice's ticket. The slices share one checkout, so every write of a fix waits for the **write turn**, with `STACK` standing for `python3 <harness>/skills/build-stack/scripts/stack.py`:
+
+1. Before the first edit of a fix, run `STACK turn <epic> <ticket> take --wait`. It returns once the turn is yours, after the implementer above has committed and pushed.
+2. Fix, test and commit as **Fixes and the base branch** says. GitButler restacks the branches above onto your commit.
+3. Their CI will run again: in the status file of each slice above yours, `~/.claude/stack/<epic>-status/<ticket>.md`, set `state: pr-open`, so the stack is not reported green before that CI ends. The slices above are the rows below yours in the ledger, `~/.claude/stack/<epic>.md`.
+4. Push this branch, then each branch above it, bottom first, with `but push <branch> --with-force`: the restack rewrote their commits. Their names are the `branch` column of those ledger rows.
+5. Run `STACK turn <epic> <ticket> release`.
+
+Done when the fix and the restacked branches above are pushed, their slices read `pr-open` and the turn is released.
