@@ -19,7 +19,7 @@ A wrong guess about a convention spoils every commit and PR after it, so each **
 
 - **Pointer**: the entry has `doubt: "pointer"` and no `path`. The recorded pointer names a file the checkout lacks; offer each candidate, or none.
 - **Candidates**: the entry has `doubt: "candidates"` and no `path`. Several files share the top rank; offer each.
-- **Clash**: a convention and a config file (`workflow.md`, `tracker.md`, `create-pr`'s preferences) state different rules for the same thing. One clash is settled for good: commitlint config replaces `workflow.md`'s **Commits**.
+- **Clash**: a convention and a config file (`workflow.md`, `tracker.md`, `create-pr`'s preferences) state different rules for the same thing. Two clashes are settled for good: commitlint config replaces `workflow.md`'s **Commits**, and the repo's PR template replaces `create-pr`'s template core.
 - **Ambiguity**: a rule reads more than one way.
 
 ## Record
