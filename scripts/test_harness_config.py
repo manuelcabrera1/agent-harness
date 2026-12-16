@@ -52,20 +52,19 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), str(path))
 
-    def test_project_file_replaces_the_global_one(self):
+    def test_a_file_outside_the_project_config_is_never_read(self):
         self.with_origin("git@github.com:owner/repo.git")
-        self.write_global("tracker.md")
-        project_file = self.write_project("owner/repo", "tracker.md")
+        self.write_global("workflow.md")
 
-        self.assertResolvesTo(self.resolve("tracker.md"), project_file)
+        result = self.resolve("workflow.md")
 
-    def test_global_file_applies_when_the_project_has_none(self):
-        self.with_origin("git@github.com:owner/repo.git")
-        global_file = self.write_global("workflow.md")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("workflow.md", result.stderr)
+        self.assertIn("owner/repo", result.stderr)
+        self.assertIn(str(self.home / ".claude/harness/projects/owner/repo"), result.stderr)
 
-        self.assertResolvesTo(self.resolve("workflow.md"), global_file)
-
-    def test_a_file_in_neither_layer_is_reported_missing(self):
+    def test_a_file_missing_from_the_project_config_is_reported_with_the_project_key(self):
         self.with_origin("git@github.com:owner/repo.git")
 
         result = self.resolve("workflow.md")
@@ -75,17 +74,12 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertIn("workflow.md", result.stderr)
         self.assertIn("owner/repo", result.stderr)
         self.assertIn(str(self.home / ".claude/harness/projects/owner/repo"), result.stderr)
-        self.assertIn(str(self.home / ".claude/harness"), result.stderr)
 
-    def test_tracker_is_never_read_from_the_global_layer(self):
+    def test_a_file_in_a_folder_of_the_project_config_resolves(self):
         self.with_origin("git@github.com:owner/repo.git")
-        self.write_global("tracker.md")
+        project_file = self.write_project("owner/repo", "create-pr/preferences.md")
 
-        result = self.resolve("tracker.md")
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("tracker.md", result.stderr)
-        self.assertIn("owner/repo", result.stderr)
+        self.assertResolvesTo(self.resolve("create-pr/preferences.md"), project_file)
 
     def test_project_key_comes_lowercased_from_an_ssh_origin(self):
         self.with_origin("git@github.com:Owner/Repo.git")
