@@ -7,7 +7,7 @@ description: Create a GitHub pull request with a descriptive title derived from 
 
 Create a GitHub pull request with `gh`: a title derived from the branch's commits and diff, and a body built from the configured template.
 
-No team's workflow is baked in here. The tracker, the template, the voice and the habits all come from a preferences file — [preferences.md](preferences.md) has the resolution order, the setup interview and the full schema. This file is the craft: how to read the branch, what makes a good title, and what makes a body worth a reviewer's time.
+No team's workflow is baked in here. The tracker, the template, the voice and the habits all come from the preferences in the project config and from the repo's own PR template — [preferences.md](preferences.md) has where they live, the resolution order, the setup interview and the full schema. This file is the craft: how to read the branch, what makes a good title, and what makes a body worth a reviewer's time.
 
 ## When to use
 
@@ -23,9 +23,9 @@ When the invocation asks for an unattended PR, open it **ready for review** and 
 
 ### 1. Load configuration
 
-Before anything else, read the preferences (global, then repo, repo keys winning) and the template they resolve to. If neither preferences file exists, run the setup interview from [preferences.md](preferences.md), write the file, then continue with the PR the user asked for. If a file exists but is malformed or partial, fill the gaps with schema defaults, say which ones you defaulted, and carry on.
+Before anything else, read the project's preferences and the template they resolve to, as [preferences.md](preferences.md) says. If the project config holds no preferences file, run the setup interview from it, write the file, then continue with the PR the user asked for. If a file exists but is malformed or partial, fill the gaps with schema defaults, say which ones you defaulted, and carry on.
 
-Then read the repo's `contributing` convention when it has one: run `python3 <harness>/scripts/harness_config.py --conventions` from the checkout (`<harness>` is two levels above this skill's real directory) and handle what it reports as [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says. What it asks of a PR (title, sections, checklist, base branch) ranks above the preferences.
+Then read the repo's `contributing` and `pr-template` conventions when it has them: run `python3 <harness>/scripts/harness_config.py --conventions` from the checkout (`<harness>` is two levels above this skill's real directory) and handle what it reports as [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says. What it asks of a PR (title, sections, checklist, base branch) ranks above the preferences, and so does the repo's PR template, which is the core of the body.
 
 Everything below reads settings by name — `tracker.required`, `push`, `detail` — and those names are defined in the schema.
 
@@ -244,7 +244,7 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 
 - Don't invent a ticket id. If you don't have one and the tracker requires it, ask.
 - Don't push, force-push, commit or amend beyond what `push` allows.
-- Don't hardcode a tracker URL, a ticket prefix, a template heading or a scope convention into this skill. Those belong in the preferences file, which is the whole point of it.
+- Don't hardcode a tracker URL, a ticket prefix, a template heading or a scope convention into this skill. Those belong in the preferences, which is the whole point of them.
 - Don't pad a small PR — and don't under-document a large one. A 500+-line feature or refactor that lists changes without justifying them, in the Solution or in its review guide, is incomplete.
 - Don't dump raw `git log` output as the Solution. Summarise.
 - Don't write a title that describes the mechanism or hides behind a vague verb; say what the PR achieves.

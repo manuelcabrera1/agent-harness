@@ -111,7 +111,7 @@ Skills read these files through `scripts/harness_config.py <file>`, which prints
 
 **Repo conventions** rank above the project config: the repo's PR template, issue templates, commitlint config and `CONTRIBUTING.md`, tracked or not. `harness_config.py --conventions` finds them live, and skills follow them: commitlint validates commit messages in place of `workflow.md`'s commit rules, `create-ticket` writes GitHub issues to the repo's issue template, and `build`, `create-pr` and `review-loop` read `CONTRIBUTING.md`. When a recorded pointer disagrees with the files, several candidates exist, a convention clashes with a config file, or a rule reads more than one way, the skill stops and asks, then offers to record the answer. [docs/repo-conventions.md](docs/repo-conventions.md) has the details.
 
-`create-pr` keeps its own preferences in `~/.claude/create-pr/preferences.md`; it runs a setup interview the first time.
+`create-pr` keeps its preferences, core template and fragments complete in the project config's `create-pr/` and runs a setup interview the first time. The repo's PR template, when there is one, is the core of every PR body.
 
 ## Credits
 

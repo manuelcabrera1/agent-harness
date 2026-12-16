@@ -4,46 +4,48 @@ Everything team- or taste-specific that `create-pr` needs lives in a preferences
 
 ## Where config lives
 
-Two locations, both optional:
+In the project config, under `create-pr/`: `~/.claude/harness/projects/<owner>/<repo>/create-pr/`, holding `preferences.md` and, when the user keeps their own, `template.md` and `templates/`. Each file there is complete: nothing else fills its gaps but the schema defaults below.
 
-| Path | Scope | Good for |
-|---|---|---|
-| `~/.claude/create-pr/preferences.md` | every repo | tone, language, push behaviour, assignee — your personal defaults |
-| `<repo root>/.claude/create-pr/preferences.md` | the current repo, wherever inside it you are working | tracker, ticket-id pattern, template — team conventions |
-
-Read the global file first, then the repo one, and let the repo keys win key by key. Anything neither file sets falls back to the defaults in the schema below. That layering is the point of having two files: a single tracker and template per repo, one voice across all of them.
+Find each file with the harness resolver, run from the checkout (`<harness>` is two levels above this skill's real directory): `python3 <harness>/scripts/harness_config.py create-pr/<file>` prints its path. When it fails because the project config lacks the file, that is an answer: no preferences means the setup interview, no template means the next source in the order below. Any other failure, such as a checkout with no `origin`, stops the skill: relay its message.
 
 ## How the body template resolves
 
 The body is composed, not copied: a **core** that every PR gets, plus a **fragment** for the kind of change it is. A `feat` and a `fix` need different things from the author — one has to say what you can now do, the other why it broke — and asking every PR for both is how templates end up full of "N/A".
 
-The core comes from `template.core` when a preferences file sets it — absolute, or relative to the file that named it, which also lets you point at a template the repo already has, such as `.github/pull_request_template.md`. Otherwise it's `template.md` next to the repo preferences file, then next to the global one, then the [template.md](template.md) shipped with this skill.
+The core is the first of these that exists:
 
-The fragment is `templates/<type>.md`, looked up in the repo config directory, then the global one, then this skill's own [templates/](templates), first hit winning. `<type>` is the conventional-commit type of the change — the skill ships `feat`, `fix`, `refactor`, `perf` and `chore`. No file for that type means core only, which is the right answer for `docs` or `style`. Adding a type is dropping a `revert.md` in your own `templates/`; overriding one is putting a file with the same name there, and it replaces the shipped fragment rather than merging with it. `template.by_type: none` turns the whole mechanism off.
+1. The repo's PR template, the `pr-template` convention that `harness_config.py --conventions` reports. It ranks above everything the project config holds: a settled clash, never a doubt to ask about.
+2. `template.core`, when the preferences set it.
+3. `template.md` in the project config.
+4. The [template.md](template.md) shipped with this skill.
+
+Every template path in a preferences file (`template.core`, the `file` of a `template.extra` entry) resolves from the repo root, the `root` that `--conventions` reports, not from the preferences file; an absolute or `~` path is taken as written.
+
+The fragment is `templates/<type>.md`, in the project config, then this skill's own [templates/](templates), first hit winning. `<type>` is the conventional-commit type of the change — the skill ships `feat`, `fix`, `refactor`, `perf` and `chore`. No file for that type means core only, which is the right answer for `docs` or `style`. Adding a type is dropping a `revert.md` in the project's `create-pr/templates/`; overriding one is putting a file with the same name there, and it replaces the shipped fragment rather than merging with it. `template.by_type: none` turns the whole mechanism off.
 
 `template.extra` covers the sections that hang off *what the diff touches* rather than what kind of change it is — a rollout checklist whenever a migration file appears, say. It's empty by default:
 
 ```yaml
 template:
   extra:
-    - file: templates/migration.md
+    - file: docs/pr/migration.md
       paths: ['**/migrations/**', '**/*.sql']
 ```
 
 ## First-run setup
 
-Run the interview when no preferences file exists in either location, or when the user asks to configure the skill ("set up create-pr", "change my PR template", "cambia la plantilla de PR"). In the first case, write the file and then carry on with the PR they actually asked for; in the second, write the file and stop.
+Run the interview when the project config holds no preferences file, or when the user asks to configure the skill ("set up create-pr", "change my PR template", "cambia la plantilla de PR"). In the first case, write the file and then carry on with the PR they actually asked for; in the second, write the file and stop.
 
 Use `AskUserQuestion` and ask in the language the user is speaking. **Skip anything the user already told you** — "open a PR for ABC-123, no push, don't ask me before creating" answers half the interview, and asking it again is what makes a setup flow feel like paperwork. If the answers are all known, just write the file and show it.
 
 Group the questions like this, four or fewer per call:
 
-1. **Tracker** — ClickUp, Jira, Linear, GitHub Issues, none, or other. If they pick one, ask them to paste the URL of any ticket, and derive `url_template` and `id_pattern` from it: `https://acme.atlassian.net/browse/ABC-123` becomes `https://acme.atlassian.net/browse/{id}` with `[A-Z]+-\d+`. Deriving beats asking for a regex.
-2. **Template** — offer the shipped core plus the per-type fragments, the repo's own `.github/pull_request_template.md` when one exists (check before asking), or "I'll paste mine". Whatever they choose becomes the *core*: write a pasted template to `template.md` next to the preferences file verbatim, and when they bring their own, ask once whether the per-type fragments go on top of it or not.
+1. **Tracker** — ClickUp, Jira, Linear, GitHub Issues, none, or other. If they pick one, ask them to paste the URL of any ticket, and derive `url_template` and `id_pattern` from it: `https://acme.atlassian.net/browse/ABC-123` becomes `https://acme.atlassian.net/browse/{id}` with `[A-Z]+-\d+`. Deriving beats asking for a regex. GitHub Issues is written as `name: github`.
+2. **Template** — offer the shipped core plus the per-type fragments, the repo's own PR template when `--conventions` reports one (it becomes the core whatever they pick, so say so instead of asking), or "I'll paste mine". Whatever they choose becomes the *core*: write a pasted template verbatim to `create-pr/template.md` in the project config, and when they bring their own, ask once whether the per-type fragments go on top of it or not.
 3. **Voice** — the language the PR is written in (default `en`, and worth confirming rather than assuming: it's the one setting the user notices on every single PR) and the tone.
 4. **Habits** — multi-select over the switches that change what the command does: confirm before creating (on by default), assign the PR to me (on), push when the branch has no upstream (off), open as draft (off).
 
-Where to save it is a fifth question worth asking only when the answers actually split — a tracker or template that belongs to one repo alongside a voice that doesn't. Otherwise write everything globally; that's the common case, and one file is easier to find later.
+Write the files to the `create-pr/` folder the resolver's failure names, creating it: the project key there is lowercase.
 
 Don't ask about the rest of the schema. `alerts`, `detail`, `review_guide`, `title.*`, `change_type`, `template.extra`, `reviewers`, `labels` and the two footer switches all have defaults that are right for almost everyone; they exist in the file so someone who wants to hand-tune can, not because they earn a question.
 
@@ -87,11 +89,11 @@ Defaults in bold.
 
 **`tracker.required`** — when **`true`**, no PR without a ticket id: ask for it before anything else and don't invent one. Set `false` for repos where chores and dependency bumps have no ticket, and drop the ticket line from the body when there's none.
 
-**`template.core`** — path to the core template, unset by default. See the resolution order above.
+**`template.core`** — path to the core template, from the repo root, unset by default. See the resolution order above.
 
-**`template.by_type`** — the directory holding the per-type fragments, **`templates`**, relative to the preferences file. `none` disables fragments and leaves every PR with just the core.
+**`template.by_type`** — the folder holding the per-type fragments, **`templates`**, inside the project's `create-pr/`. `none` disables fragments and leaves every PR with just the core.
 
-**`template.extra`** — fragments keyed by touched paths rather than by change type, **empty**. Each entry is a `file` and a list of `paths` globs; the fragment is appended when the diff touches a match. Keep this short — a body assembled from five fragments is the padding the type split exists to avoid.
+**`template.extra`** — fragments keyed by touched paths rather than by change type, **empty**. Each entry is a `file`, from the repo root, and a list of `paths` globs; the fragment is appended when the diff touches a match. Keep this short — a body assembled from five fragments is the padding the type split exists to avoid.
 
 **`change_type`** — how the kind of change is decided. **`auto`** takes the conventional-commit type from the title when the repo uses them and infers it from the diff otherwise; `title` only ever reads the title and falls back to core-only; `ask` asks. What the user says outright ("this is a refactor") beats all three.
 
