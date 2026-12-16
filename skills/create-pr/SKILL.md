@@ -62,7 +62,7 @@ The body is the core template plus the fragment for this kind of change, in that
 
 Then fill it in. Angle-bracket text is an instruction to you: replace it, and never leave one in a PR body. Substitute `{{TICKET_URL}}` and `{{TICKET_ID}}`, dropping the whole line when there's no ticket. Strip HTML comments; keep any checkbox list and tick what genuinely applies. Translate the headings into `language` along with the prose you write under them, so a Spanish body carries `## Solución` rather than a Spanish paragraph sitting under `## Solution`.
 
-**A section you can't fill honestly gets deleted, heading included.** Never leave a heading with nothing under it, never write "N/A" or "nothing", and never invent content to fill one — a section like that costs the reviewer a read and returns nothing. On a small PR most fragment sections legitimately disappear and the body collapses back to Problem and Solution; that's the template working as intended, not a gap you need to cover. Evidence is not one of those sections: step 6 decides it on its own, whatever the size of the PR.
+**A section you can't fill honestly gets deleted, heading included.** Never leave a heading with nothing under it, never write "N/A" or "nothing", and never invent content to fill one — a section like that costs the reviewer a read and returns nothing. On a small PR most fragment sections legitimately disappear and the body collapses back to Problem, Solution, Review and How I verified it; that's the template working as intended, not a gap you need to cover. Review and How I verified it go on every PR; step 6 decides the evidence on its own, whatever the size of the PR.
 
 Problem and Solution are where the writing happens, whatever fragment follows them. Both go straight to the point: open with the fact itself, not with "This PR…", "In order to…" or "The goal of this change is…", don't repeat what the title already said, and cut any sentence the reviewer wouldn't miss. When a sentence is about a specific place in the code, name the file (`src/auth/ResetPassword.ts`) or symbol in backticks instead of describing it at length; a precise reference is shorter than a paraphrase and lets the reviewer jump straight there.
 
@@ -75,6 +75,13 @@ Problem and Solution are where the writing happens, whatever fragment follows th
 - **Large PR (~500+ lines), especially features and refactors**: walk through each meaningful change and justify it. For a refactor, say what moved and why the new shape is better; for a feature, cover the main pieces and the decisions behind them — trade-offs weighed, alternatives rejected, follow-ups left. Treat this as required: at this size the reviewer can't reconstruct the intent from the diff, and a bare change list forces them to reverse-engineer your reasoning. The justification *is* the deliverable.
 
 Length is proportional both ways. A one-line fix gets a one-line solution; a 500-line refactor gets a real walkthrough, but even there each point is a sentence or two of substance, not a paragraph of context. `detail: minimal` collapses this to a couple of sentences regardless of size, and `thorough` walks through the changes even on small PRs.
+
+**Review** tells whoever opens the PR, before they read a line of diff, how much attention it asks for. Both lines are on every PR, the smallest included.
+
+- **Complexity** is how hard the change is to review, not a verdict on its quality: `low` for a change the reviewer can hold in their head at once, `medium` for one that needs the reviewer to follow it across several files, `high` for one that spreads across modules, changes a contract or carries decisions they must weigh. Name what makes it so, `medium · a new endpoint, use case and table`. When the repo has a `REVIEW.md` that defines the levels, use its definitions and name the criterion that applies.
+- **Merge risk** is a traffic light for how much of production breaks if the change is wrong. 🟢 `low`: nothing a user sees, or a failure that stays in one place and shows at once (docs, tests, tooling, a leaf feature, code behind a disabled flag). 🟡 `medium`: one feature or some of the users degrade, and reverting the PR fixes it. 🔴 `high`: a core flow can go down (payments, auth, sign-up, a contract other services read), data can be lost or corrupted, or reverting does not undo it (a migration, a backfill, an email already sent). Name the concrete thing that would break, `🟡 medium · a wrong total would show on every cart until reverted`. Rate by what the diff touches, not by how confident you are in it: well-tested code on the payment path is still 🔴.
+
+**How I verified it** lists the commands you ran, each with its real result (`npm test` → 42 passed), then what you did not check and why. Never write a check you did not run: a reviewer reads this section to decide what they still have to try themselves. When this session ran nothing, run the branch's tests now, or say in one line that nothing was run, rather than dropping the section.
 
 **Alert blocks are the exception, not part of the template.** The default body carries no alerts at all, and that's the right outcome for most PRs, large ones included. The prose already tells the normal story; an alert is a flare that hijacks attention, so it only pays off when missing it would cause harm. With `alerts: sparing`, apply this test before adding one: *if the reviewer skipped this line, would something real go wrong?* If not, the point belongs in the Solution prose or nowhere. When one earns its place, match the type to the stakes — `> [!WARNING]` / `> [!CAUTION]` for something that can break, regress or bite later (breaking change, risky migration, data-loss risk); `> [!IMPORTANT]` for a constraint the reviewer must understand to work with the change correctly. `> [!NOTE]` and `> [!TIP]` are almost always decoration; write those as prose.
 
@@ -144,6 +151,16 @@ Resolves https://tracker.example.com/t/ABC-123
 
 `ResetPassword` (`src/auth/ResetPassword.ts`) now consumes the token in the same transaction as the password update and fails when it has already been used.
 
+## Review
+
+- **Complexity:** low · one use case and its test
+- **Merge risk:** 🔴 high · a wrong check would block every password reset until reverted
+
+## How I verified it
+
+- `npm test -- ResetPassword` → 6 passed, the new one included.
+- Not checked: the reset email itself; the change does not touch it.
+
 ## Root cause
 
 The token was only checked for expiry, and nothing marked it spent — a second request inside the validity window looked identical to the first.
@@ -167,7 +184,7 @@ The token was only checked for expiry, and nothing marked it spent — a second 
 
 ### Larger PR (several commits and an architectural decision)
 
-A big, multi-part PR is still just Problem and Solution — size alone doesn't call for an alert block.
+Size alone doesn't call for an alert block. The examples show only the sections that carry the point; a real body also has Review and How I verified it.
 
 Title: `feat(notifications): send all transactional email through one swappable sender`
 
@@ -221,3 +238,4 @@ Rename the `owner_id` column on `documents` to `account_id` and update all reade
 - Don't leave evidence out because the PR is small or because the prose already names the values; and don't add the wrong kind. Screenshots of a backend change, a diagram of a refactor that moved nothing between components, or a video nobody asked for cost the reviewer a read and prove nothing.
 - Don't stack fragments for two or three kinds of change. One PR, one kind, whatever the diff also happens to touch.
 - Don't write in the conversation's language when `language` says otherwise.
+- Don't rate the merge risk by how confident you are in the change; rate it by what in production it touches.
