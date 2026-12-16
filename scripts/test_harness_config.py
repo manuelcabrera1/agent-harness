@@ -95,11 +95,29 @@ class HarnessConfigTest(unittest.TestCase):
 
     def test_project_key_comes_from_an_https_origin(self):
         project_file = self.write_project("owner/repo", "tracker.md")
-        for url in ("https://github.com/owner/repo", "https://github.com/owner/repo.git"):
+        for url in ("https://github.com/owner/repo", "https://github.com/owner/repo.git",
+                    "https://github.com/owner/repo/"):
             with self.subTest(url=url):
                 self.with_origin(url)
 
                 self.assertResolvesTo(self.resolve("tracker.md"), project_file)
+
+    def test_an_origin_with_empty_dot_or_dot_dot_segments_names_no_project(self):
+        escaped = self.home / ".claude/harness/projects/../../../tmp/x/workflow.md"
+        escaped.parent.mkdir(parents=True, exist_ok=True)
+        escaped.write_text("workflow.md")
+        for url in ("ssh://host/../../../tmp/x", "git@host:owner/../../x", "git@host:owner//repo",
+                    "git@host:./repo", "https://host/owner/./repo", "ssh://host"):
+            with self.subTest(url=url):
+                self.with_origin(url)
+
+                result = self.resolve("workflow.md")
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(url, result.stderr)
+                self.assertIn("names no project", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
 
     def test_a_linked_worktree_resolves_the_project_of_its_main_checkout(self):
         self.with_origin("git@github.com:owner/repo.git")
@@ -281,6 +299,15 @@ class RepoConventionsTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(str(recorded), result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_an_origin_with_dot_dot_segments_records_nothing(self):
+        git("config", "remote.origin.url", "ssh://host/../../../tmp/x", cwd=self.checkout)
+
+        result = self.run_resolver("--record-answer", "q", "a")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("names no project", result.stderr)
+        self.assertEqual(list(self.root.rglob("conventions.json")), [])
 
     def test_a_recorded_answer_comes_back_with_the_conventions(self):
         question = "CONTRIBUTING.md asks for squash merges; workflow.md merges with a merge commit. Which wins?"
