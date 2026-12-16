@@ -106,8 +106,11 @@ A project file replaces the global file of the same name, whole. Copy the files 
 | `tracker.md` | project only | the tracker adapter (operations: create, create child, block, start, read…), status lifecycle, title and body templates |
 | `workflow.md` | global or project | ticket id and branch patterns, version-control commands, commit conventions, linters |
 | `pr-triage.json` | global only | `pr-triage`'s threshold, weights, risk patterns, author emails and whether agents may approve |
+| `conventions.json` | project only | pointers to the repo conventions and answers to past doubts about them, written by `harness_config.py --record-pointer` and `--record-answer` |
 
 Skills read `tracker.md` and `workflow.md` through `scripts/harness_config.py <file>`, which prints its path for the current checkout; `pr-triage`'s script reads `pr-triage.json` from the global config. When a file is in neither layer, or the checkout has no `origin`, it fails and the skill stops, so a skill never reads another project's config. Skills from mattpocock that read `docs/agents/issue-tracker.md` (`wayfinder`, `triage`) can share the same file through a symlink.
+
+**Repo conventions** rank above both layers: the repo's PR template, issue templates, commitlint config and `CONTRIBUTING.md`, tracked or not. `harness_config.py --conventions` finds them live, and skills follow them: commitlint validates commit messages in place of `workflow.md`'s commit rules, `create-ticket` writes GitHub issues to the repo's issue template, and `build`, `create-pr` and `review-loop` read `CONTRIBUTING.md`. When a recorded pointer disagrees with the files, several candidates exist, a convention clashes with a config file, or a rule reads more than one way, the skill stops and asks, then offers to record the answer. [docs/repo-conventions.md](docs/repo-conventions.md) has the details.
 
 `create-pr` keeps its own preferences in `~/.claude/create-pr/preferences.md`; it runs a setup interview the first time.
 
