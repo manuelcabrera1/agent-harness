@@ -4,20 +4,16 @@ A workflow for coding agents: the flows, the skills they chain and the config th
 
 ## Config
 
-**Global config**:
-The personal config that applies in every project, unless a project config file of the same name replaces it.
-_Avoid_: harness config, user config, defaults
-
 **Project config**:
-The untracked config of one project, kept outside its repo. Each of its files replaces the global config file of the same name.
-_Avoid_: repo config, local config, `.config`
+The untracked config of one project, kept outside its repo, and the harness's only config layer. Habits kept in every project live in the user's `~/.claude/CLAUDE.md`, which the project config overrides where they disagree.
+_Avoid_: global config, repo config, local config, `.config`
 
 **Project key**:
 The `owner/repo` of a checkout's `origin` remote, which names its project config.
 _Avoid_: repo id, project name, repo path
 
 **Repo convention**:
-A contribution rule a repo states in its own files, such as its PR template, issue templates, commit rules or contributing guide. It ranks above the project config and the global config.
+A contribution rule a repo states in its own files, such as its PR template, issue templates, commit rules or contributing guide. It ranks above the project config.
 _Avoid_: repo config, team config
 
 **Adapter**:

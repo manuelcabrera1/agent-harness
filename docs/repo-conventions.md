@@ -1,6 +1,6 @@
 # Repo conventions
 
-How a skill follows the contribution rules a repo states in its own files, as [ADR 0002](adr/0002-repo-conventions-rank-above-the-config-layers.md) records. A repo convention ranks above the project config and the global config: where it states a rule, that rule wins.
+How a skill follows the contribution rules a repo states in its own files, as [ADR 0002](adr/0002-repo-conventions-rank-above-the-config-layers.md) records. The order is **repo conventions > project config > the user's `~/.claude/CLAUDE.md`** ([ADR 0003](adr/0003-config-per-project-only.md)): each source wins over the ones after it where both state a rule for the same thing.
 
 ## Detect
 
