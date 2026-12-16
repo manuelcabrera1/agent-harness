@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -117,6 +118,164 @@ class HarnessConfigTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("no origin remote", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+
+class RepoConventionsTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        git("init", "-q", cwd=self.checkout)
+        git("config", "remote.origin.url", "git@github.com:owner/repo.git", cwd=self.checkout)
+
+    def add(self, relative, content="rules", tracked=True):
+        path = self.checkout / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        if tracked:
+            git("add", relative, cwd=self.checkout)
+
+    def run_resolver(self, *args, cwd=None):
+        return subprocess.run(
+            [sys.executable, str(RESOLVER), *args],
+            cwd=cwd or self.checkout,
+            env={**os.environ, "HOME": str(self.home)},
+            capture_output=True,
+            text=True,
+        )
+
+    def record_stale_pointer(self, kind, relative):
+        self.add(relative, tracked=False)
+        self.record("--record-pointer", kind, relative)
+        (self.checkout / relative).unlink()
+
+    def record(self, *args):
+        result = self.run_resolver(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def conventions(self, cwd=None):
+        result = self.run_resolver("--conventions", cwd=cwd)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)["conventions"]
+
+    def test_reports_each_tracked_convention_relative_to_the_repo_root(self):
+        self.add(".github/pull_request_template.md")
+        self.add(".github/ISSUE_TEMPLATE/bug.md")
+        self.add("commitlint.config.js")
+        self.add("CONTRIBUTING.md")
+        subdir = self.checkout / "src" / "deep"
+        subdir.mkdir(parents=True)
+
+        found = self.conventions(cwd=subdir)
+
+        self.assertEqual(
+            {kind: (entry["path"], entry["tracked"]) for kind, entry in found.items()},
+            {
+                "pr-template": (".github/pull_request_template.md", True),
+                "issue-templates": (".github/ISSUE_TEMPLATE", True),
+                "commitlint": ("commitlint.config.js", True),
+                "contributing": ("CONTRIBUTING.md", True),
+            },
+        )
+
+    def test_reports_commitlint_config_kept_in_package_json(self):
+        self.add("package.json", json.dumps({"name": "app", "commitlint": {"extends": ["@commitlint/config-conventional"]}}))
+
+        found = self.conventions()
+
+        self.assertEqual(found["commitlint"]["path"], "package.json")
+
+    def test_a_package_json_without_commitlint_is_no_convention(self):
+        self.add("package.json", json.dumps({"name": "app"}))
+
+        self.assertNotIn("commitlint", self.conventions())
+
+    def test_a_repo_without_conventions_reports_none(self):
+        self.add("README.md")
+
+        self.assertEqual(self.conventions(), {})
+
+    def test_a_tracked_convention_ranks_above_an_untracked_one(self):
+        self.add(".github/CONTRIBUTING.md")
+        self.add("CONTRIBUTING.md", tracked=False)
+
+        contributing = self.conventions()["contributing"]
+
+        self.assertEqual((contributing["path"], contributing["tracked"]), (".github/CONTRIBUTING.md", True))
+        self.assertNotIn("doubt", contributing)
+
+    def test_an_untracked_convention_is_used_with_a_warning_that_other_checkouts_lack_it(self):
+        self.add(".github/pull_request_template.md", tracked=False)
+
+        template = self.conventions()["pr-template"]
+
+        self.assertEqual((template["path"], template["tracked"]), (".github/pull_request_template.md", False))
+        self.assertIn("linked worktrees", template["warning"])
+        self.assertIn("fresh clones", template["warning"])
+
+    def test_a_pointer_that_disagrees_with_the_files_on_disk_is_a_doubt(self):
+        self.record_stale_pointer("contributing", "CONTRIBUTING.md")
+        self.add("docs/CONTRIBUTING.md")
+
+        contributing = self.conventions()["contributing"]
+
+        self.assertEqual(contributing["doubt"], "pointer")
+        self.assertIsNone(contributing["path"])
+        self.assertEqual(contributing["pointer"], "CONTRIBUTING.md")
+        self.assertEqual([c["path"] for c in contributing["candidates"]], ["docs/CONTRIBUTING.md"])
+
+    def test_several_candidates_of_the_same_rank_are_a_doubt(self):
+        self.add(".github/pull_request_template.md")
+        self.add("docs/pull_request_template.md")
+
+        template = self.conventions()["pr-template"]
+
+        self.assertEqual(template["doubt"], "candidates")
+        self.assertIsNone(template["path"])
+        self.assertEqual(
+            [c["path"] for c in template["candidates"]],
+            [".github/pull_request_template.md", "docs/pull_request_template.md"],
+        )
+
+    def test_a_recorded_pointer_settles_which_candidate_applies(self):
+        self.add(".github/pull_request_template.md")
+        self.add("docs/pull_request_template.md")
+
+        self.record("--record-pointer", "pr-template", "docs/pull_request_template.md")
+        template = self.conventions()["pr-template"]
+
+        self.assertEqual(template["path"], "docs/pull_request_template.md")
+        self.assertNotIn("doubt", template)
+        recorded = self.home / ".claude/harness/projects/owner/repo/conventions.json"
+        self.assertEqual(json.loads(recorded.read_text())["pointers"], {"pr-template": "docs/pull_request_template.md"})
+
+    def test_recording_none_drops_a_pointer_to_a_missing_file(self):
+        self.record_stale_pointer("contributing", "CONTRIBUTING.md")
+
+        self.record("--record-pointer", "contributing", "none")
+
+        self.assertNotIn("contributing", self.conventions())
+
+    def test_a_pointer_to_a_file_that_is_no_candidate_is_refused(self):
+        self.add("CONTRIBUTING.md")
+
+        result = self.run_resolver("--record-pointer", "contributing", "contributing.md")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CONTRIBUTING.md", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_a_recorded_answer_comes_back_with_the_conventions(self):
+        question = "CONTRIBUTING.md asks for squash merges; workflow.md merges with a merge commit. Which wins?"
+
+        self.record("--record-answer", question, "CONTRIBUTING.md: squash")
+        result = self.run_resolver("--conventions")
+
+        self.assertEqual(json.loads(result.stdout)["answers"], {question: "CONTRIBUTING.md: squash"})
 
 
 if __name__ == "__main__":
