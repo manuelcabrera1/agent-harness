@@ -19,6 +19,14 @@ This skill creates the PR and nothing else. It never commits, amends or force-pu
 
 When the invocation asks for an unattended PR, open it **ready for review** and skip the confirmation of step 8, whatever the preferences say: the caller's own checkpoints already approved the change, and CI only runs the full pipeline on an open PR. The caller pushes the branch first. Every other step runs as written, evidence and review guide included: capture everything the repo lets you capture on your own, such as a command's output on each side, and leave out only what needs the user (a seeded database, a login, a recording), naming it in the report.
 
+### Intermediate PR in a stack
+
+When the invocation asks for an **intermediate PR**, it names the slice's position `<k>/<total>` in a stack, its epic, its base branch and the next ticket. The PR is one layer of a stack: it proves it breaks nothing, and the evidence PR at the top of the stack proves the whole feature.
+
+- Pass `--base <base>` to `gh pr create`.
+- The body opens with a `## Stack` section, above Problem: `Slice <k>/<total> of #<epic> · base \`<base>\` · next #<next>`, ending with `top of the stack` instead of the next ticket when there is none.
+- How I verified it lists the tests run with their results and the CI checks the PR must pass. Step 6 gives no evidence: no screenshots, no Before and After.
+
 ## Workflow
 
 ### 1. Load configuration
