@@ -29,4 +29,4 @@ No extra confirmation before writing: the closing checkpoint approved the conten
 
 ## 4. Report
 
-The tickets as links named by their titles, with their ids, and the one to start with: the first ticket with no blockers. The next session opens with `/build <id>`.
+The tickets as links named by their titles, with their ids. The next session opens with `/build-stack <epic id>` for an epic, or `/build <id>` for a single ticket.
