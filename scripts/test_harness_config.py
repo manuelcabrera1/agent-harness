@@ -345,6 +345,58 @@ class RepoConventionsTest(unittest.TestCase):
 
         self.assertEqual(json.loads(result.stdout)["answers"], {question: "CONTRIBUTING.md: squash"})
 
+    def recorded(self):
+        return json.loads((self.home / ".claude/harness/projects/owner/repo/conventions.json").read_text())
+
+    def test_record_detected_points_at_each_convention_relative_to_the_repo_root(self):
+        self.add(".github/pull_request_template.md")
+        self.add("CONTRIBUTING.md")
+
+        self.record("--record-detected")
+
+        self.assertEqual(
+            self.recorded()["pointers"],
+            {"pr-template": ".github/pull_request_template.md", "contributing": "CONTRIBUTING.md"},
+        )
+
+    def test_record_detected_keeps_the_answers_to_past_doubts(self):
+        self.add("CONTRIBUTING.md")
+        self.record("--record-answer", "Which wins?", "CONTRIBUTING.md")
+
+        self.record("--record-detected")
+
+        self.assertEqual(self.recorded()["answers"], {"Which wins?": "CONTRIBUTING.md"})
+
+    def test_record_detected_rebuilds_a_broken_conventions_json_from_detection(self):
+        self.add(".github/pull_request_template.md")
+        broken = self.home / ".claude/harness/projects/owner/repo/conventions.json"
+        broken.parent.mkdir(parents=True)
+        for content in ("x", "[]", '{"pointers": []}'):
+            with self.subTest(content=content):
+                broken.write_text(content)
+
+                self.record("--record-detected")
+
+                self.assertEqual(self.recorded(), {"pointers": {"pr-template": ".github/pull_request_template.md"},
+                                                   "answers": {}})
+
+    def test_record_detected_leaves_several_candidates_as_a_doubt(self):
+        self.add("CONTRIBUTING.md")
+        self.add(".github/CONTRIBUTING.md")
+
+        result = self.run_resolver("--record-detected")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["conventions"]["contributing"]["doubt"], "candidates")
+        self.assertNotIn("contributing", self.recorded()["pointers"])
+
+    def test_record_detected_leaves_an_untracked_convention_unrecorded(self):
+        self.add("CONTRIBUTING.md", tracked=False)
+
+        self.record("--record-detected")
+
+        self.assertEqual(self.recorded()["pointers"], {})
+
 
 if __name__ == "__main__":
     unittest.main()
