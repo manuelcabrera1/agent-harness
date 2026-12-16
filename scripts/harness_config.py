@@ -145,9 +145,13 @@ def read_recorded(cwd):
         recorded = json.loads(path.read_text()) if path.is_file() else {}
     except json.JSONDecodeError as error:
         raise ConfigError(f"{path} is not valid JSON: {error}")
+    malformed = ConfigError(f"{path} must hold a JSON object whose pointers and answers are objects")
     if not isinstance(recorded, dict):
-        raise ConfigError(f"{path} must hold a JSON object")
-    return {"pointers": recorded.get("pointers", {}), "answers": recorded.get("answers", {})}
+        raise malformed
+    sections = {"pointers": recorded.get("pointers", {}), "answers": recorded.get("answers", {})}
+    if not all(isinstance(section, dict) for section in sections.values()):
+        raise malformed
+    return sections
 
 
 def record(cwd, section, key, value):
