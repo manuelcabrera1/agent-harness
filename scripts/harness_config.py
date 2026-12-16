@@ -46,10 +46,13 @@ def project_key(cwd):
     if url.startswith("file://") or ":" not in url:
         raise ConfigError(f"origin {url} names no owner/repo, so it has no project config")
     if "://" in url:
-        path = url.split("://", 1)[1].split("/", 1)[1]
+        path = url.split("://", 1)[1].partition("/")[2]
     else:
         path = url.split(":", 1)[1]
-    return path.removesuffix(".git").lower()
+    key = path.rstrip("/").removesuffix(".git").lower()
+    if any(segment in ("", ".", "..") for segment in key.split("/")):
+        raise ConfigError(f"origin {url} names no project: its path has an empty, '.' or '..' segment")
+    return key
 
 
 def resolve(name, cwd):
