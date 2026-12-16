@@ -7,7 +7,7 @@ description: Create one ticket in the issue tracker from a need, a bug, a closed
 
 Turn a need into one ticket. Reply to the user in the language they wrote in.
 
-The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` first: where tickets live, their statuses, the title and body templates. Every write goes through its operations (**create**, **create child**, **start**).
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` first: where tickets live, their statuses, the title and body templates. Every write goes through its operations (**create**, **create child**, **start**). **Repo conventions** rank above that config: `harness_config.py --conventions` reports them, and [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says how to use them and when a doubt stops you.
 
 ## Inputs
 
@@ -19,7 +19,7 @@ A vague intent with nothing to frame a story from: ask for a thread or a short d
 
 ## 1. Draft
 
-Title and body follow the config's **Title**, **Ticket body** and **Writing rules**. When the conversation already holds acceptance criteria (a `/build` checkpoint, a diagnosis with its reproducing test), carry them over verbatim.
+Title and body follow the config's **Title**, **Ticket body** and **Writing rules**. With the GitHub Issues adapter and an `issue-templates` convention, the body follows the repo's template for this kind of ticket instead of **Ticket body**, keeping the acceptance criteria under the template's closest heading: pick the template by its name and `about`, and treat several that fit, or none, as a doubt. A YAML issue form becomes one heading per field, its label as the heading. When the conversation already holds acceptance criteria (a `/build` checkpoint, a diagnosis with its reproducing test), carry them over verbatim.
 
 ## 2. Decide the moment
 
