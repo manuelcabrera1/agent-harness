@@ -53,5 +53,5 @@ Write every reply in the voice of `pr-review`: read its step 6 (`pr-review/SKILL
 
 ## Fixes and the base branch
 
-- Before committing a fix, run the tests of the files it touches, typecheck and the lint `workflow.md` names. Commit it as a new commit on the PR's branch, following `workflow.md`'s commit conventions and **Commit** command, and push with its **Push**.
+- Before committing a fix, run the tests of the files it touches, typecheck and the lint `workflow.md` names. Commit it as a new commit on the PR's branch, with its message written and validated as `commit-split`'s **Plan** says (the repo's commitlint before `workflow.md`'s **Commits**), using `workflow.md`'s **Commit** command, and push with its **Push**.
 - Update the branch from its base with `workflow.md`'s **Update from base**. It rebases every applied branch: when the workspace holds branches other than this PR's, ask the user first.
