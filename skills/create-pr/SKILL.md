@@ -25,6 +25,8 @@ When the invocation asks for an unattended PR, open it **ready for review** and 
 
 Before anything else, read the preferences (global, then repo, repo keys winning) and the template they resolve to. If neither preferences file exists, run the setup interview from [preferences.md](preferences.md), write the file, then continue with the PR the user asked for. If a file exists but is malformed or partial, fill the gaps with schema defaults, say which ones you defaulted, and carry on.
 
+Then read the repo's `contributing` convention when it has one: run `python3 <harness>/scripts/harness_config.py --conventions` from the checkout (`<harness>` is two levels above this skill's real directory) and handle what it reports as [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says. What it asks of a PR (title, sections, checklist, base branch) ranks above the preferences.
+
 Everything below reads settings by name — `tracker.required`, `push`, `detail` — and those names are defined in the schema.
 
 ### 2. Gather context

@@ -31,7 +31,7 @@ Find the ticket: an id in the branch name or commit messages, read through the c
 
 ## 3. Review
 
-Dispatch `code-reviewer` with its input block filled. Set `Security: active` when the diff touches input handling, auth, permissions, persisted data, or concurrency. `Context` carries facts only, never instructions about what to report. Wait for its reply. A timeout, an error, or an empty reply is a failed round, never an approval: dispatch again with the ledger.
+Dispatch `code-reviewer` with its input block filled. `Standards` lists the repo's `contributing` convention when `python3 <harness>/scripts/harness_config.py --conventions` reports one, with its doubts handled as [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says. Set `Security: active` when the diff touches input handling, auth, permissions, persisted data, or concurrency. `Context` carries facts only, never instructions about what to report. Wait for its reply. A timeout, an error, or an empty reply is a failed round, never an approval: dispatch again with the ledger.
 
 ## 4. Triage
 
