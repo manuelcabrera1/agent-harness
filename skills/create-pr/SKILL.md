@@ -48,7 +48,7 @@ Skip this entirely when `tracker.name` is `none`.
 
 Otherwise take the id from the user's invocation, or look for one in the branch name using `tracker.id_pattern` — `feature/ABC-123-retry-webhooks` gives you `ABC-123`. A detected id is a suggestion, so confirm it rather than assuming. With no id and `tracker.required` true, ask before doing anything else and never invent one; with `required` false, drop the ticket line from the body and move on.
 
-The URL comes from `tracker.url_template` with `{id}` substituted.
+The URL comes from `tracker.url_template` with `{id}` substituted. With `tracker.name: github` the ticket line is `Closes #<id>`, so merging the PR closes the issue.
 
 ### 4. Compose the title
 
