@@ -481,5 +481,103 @@ class StackDoneTest(ThreeSlicesTest):
         self.assertIn("| pr-open |", self.row(42))
         self.assertEqual(self.notifications(), [])
 
+
+class DriftTest(ThreeSlicesTest):
+    def setUp(self):
+        super().setUp()
+        self.write_slices(s41=("running", ""))
+        self.agent("slice-41", "working", 5)
+
+    def watch(self):
+        return self.run_stack("watch", "40", "--once")
+
+    def next(self):
+        return self.run_stack("next", "40", "--default-branch", "main")
+
+    def test_a_drift_holds_the_slice_it_names_and_records_why(self):
+        self.write_status(41, "drift: #43 the evidence covers refunds too\n")
+
+        result = self.watch()
+
+        self.assertIn("| held |", self.row(43))
+        self.assertIn("| pending |", self.row(42))
+        self.assertIn("## Drift\n\n- #41 on #43: the evidence covers refunds too\n", self.ledger.read_text())
+        self.assertIn("#43 Integration and evidence is held: drift from #41", result.stdout)
+        [notification] = self.notifications()
+        self.assertIn("#43 Integration and evidence is held", notification)
+        self.assertIn("the evidence covers refunds too", notification)
+
+    def test_a_drift_already_recorded_is_neither_recorded_nor_notified_again(self):
+        self.write_status(41, "drift: #43 the evidence covers refunds too\n")
+        self.watch()
+
+        result = self.watch()
+
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.ledger.read_text().count("- #41 on #43"), 1)
+        self.assertEqual(len(self.notifications()), 1)
+
+    def test_a_drift_on_a_started_slice_is_reported_without_holding_it(self):
+        self.write_slices(s41=("pr-open", "41-store-codes"), s42=("running", ""))
+        self.agent("slice-42", "working", 5)
+        self.write_status(42, "drift: #41 codes are stored lowercase\n")
+
+        result = self.watch()
+
+        self.assertIn("| pr-open |", self.row(41))
+        self.assertIn("#41 Store discount codes has already started: drift from #42", result.stdout)
+        self.assertIn("codes are stored lowercase", result.stdout)
+
+    def test_next_waits_on_a_held_slice(self):
+        self.write_slices(s41=("pr-open", "41-store-codes"), s42=("pr-open", "42-apply-code"), s43=("held", ""))
+
+        result = self.next()
+
+        self.assertEqual(result.stdout, "wait: #43 Integration and evidence is held for a ticket edit\n")
+
+    def test_a_resumed_slice_is_not_held_again_and_starts(self):
+        self.write_status(41, "drift: #43 the evidence covers refunds too\n")
+        self.watch()
+        self.run_stack("record", "40", "43", "--state", "pending")
+        self.run_stack("record", "40", "41", "--state", "pr-open", "--branch", "41-store-codes")
+        self.run_stack("record", "40", "42", "--state", "pr-open", "--branch", "42-apply-code")
+
+        self.watch()
+
+        self.assertIn("| pending |", self.row(43))
+        self.assertTrue(self.next().stdout.startswith("start: #43 Integration and evidence"))
+
+    def test_a_slice_the_drift_does_not_name_still_starts(self):
+        self.write_status(41, "drift: #43 the evidence covers refunds too\n")
+        self.watch()
+        self.write_status(41, "branch: 41-store-codes\npr: https://pr/7\nstate: pr-open\ndrift: #43 the evidence covers refunds too\n")
+        self.watch()
+
+        result = self.next()
+
+        self.assertTrue(result.stdout.startswith("start: #42 Apply a code to the cart total"), result.stdout)
+
+    def test_a_milestone_and_a_drift_in_one_pass_are_both_recorded(self):
+        self.run_stack("turn", "40", "41", "take")
+        self.write_status(41, "branch: 41-store-codes\npr: https://pr/7\nstate: pr-open\ndrift: #43 the evidence covers refunds too\n")
+
+        result = self.watch()
+
+        self.assertIn("| pr-open |", self.row(41))
+        self.assertIn("| held |", self.row(43))
+        self.assertIn("#41 Store discount codes: pr-open https://pr/7", result.stdout)
+        self.assertEqual(json.loads((self.stack / "40-turn.json").read_text())["queue"], [])
+
+    def test_a_second_drift_on_a_held_slice_is_notified_as_held(self):
+        self.write_slices(s41=("pr-open", "41-store-codes"), s42=("running", ""), s43=("held", ""))
+        self.agent("slice-42", "working", 5)
+        self.write_status(42, "drift: #43 the evidence shows the code in the receipt\n")
+
+        result = self.watch()
+
+        self.assertIn("#43 Integration and evidence is held: drift from #42", result.stdout)
+        self.assertTrue(any("#43 Integration and evidence is held" in n for n in self.notifications()))
+
+
 if __name__ == "__main__":
     unittest.main()
