@@ -79,7 +79,7 @@ Defaults in bold.
 
 **`language`** — the language the body is written in, and the title too unless `title.language` says otherwise, **`en`**. This one overrides everything around it: write in this language even when the conversation, the commit messages and the ticket are in another one, and translate the source material rather than mirroring it. Reviewers expect one language on PRs, and it isn't whichever one the author happened to be typing in that afternoon. Identifiers, paths, quoted code and conventional-commit types stay verbatim.
 
-**`tracker.name`** — the issue tracker, or **`none`** to drop ticket handling entirely. The name is a label for the interview; the two keys below are what actually do the work.
+**`tracker.name`** — the issue tracker, or **`none`** to drop ticket handling entirely. The name is a label for the interview, except `github`: there the ticket line reads `Closes #<id>`, whatever the template's wording, so merging the PR closes the issue. The two keys below do the rest of the work.
 
 **`tracker.url_template`** — the ticket URL with `{id}` where the id goes. Required when the tracker isn't `none`.
 
