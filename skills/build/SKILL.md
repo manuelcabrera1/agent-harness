@@ -7,12 +7,14 @@ description: Take a ticket or a concrete change all the way to an open PR and ba
 
 From a ticket or a prompt to an open PR with green CI. The user stops you at two **checkpoints**; everything between them runs on its own. Reply to the user in the language they wrote in.
 
-The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` for tickets, `workflow.md` for ids, branches and version control.
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` for tickets, `workflow.md` for ids, branches and version control. **Repo conventions** rank above that config: `harness_config.py --conventions` reports them, and [`<harness>/docs/repo-conventions.md`](../../docs/repo-conventions.md) says how to use them and when a doubt stops you.
 
 ## 1. Intent
 
 - **With a ticket**: **read** it. Its solution, acceptance criteria and out of scope (when present) are the intent.
 - **Without one**: write a **mini-spec** from the prompt or the diagnosis that handed over: intent in 1-2 sentences, numbered acceptance criteria, out of scope.
+
+When the repo has a `contributing` convention, read it now: its rules bind the tests, the code and the commits of this change.
 
 Explore the code the change touches until you can name the **seams**: the public interfaces the tests will drive. Prefer existing seams and the highest one available.
 
