@@ -75,6 +75,8 @@ The user answers each agent in its pane: its checkpoints and questions are their
 
 **Write turn.** The slices share one checkout, so one agent writes at a time: the first of the queue in `~/.claude/stack/<epic>-turn.json`. A slice's implementer holds the turn from its start until its PR opens, when `watch` hands it to the next in the queue. A lower slice's `babysit-pr` queues for it before each fix and releases it after pushing, so a fix never mixes with the uncommitted work of the slice above.
 
+**Drift.** A slice whose discussion changes the scope of a ticket above it writes `drift: #<n> <what>` in its status file. `watch` records it in the ledger's `## Drift` section, marks slice #<n> `held` when it has not started, and prints it; `next` waits at a held slice, while the slices below it keep going. For each held slice, write its ticket's new body from the drift and propose that **edit** to the user, in this pane. Once they approve, **edit** the ticket; whether approved or rejected, run `python3 SCRIPTS/stack.py record <epic> <n> --state pending`, so `next` starts it and its agent reads the ticket as it stands. A drift on a slice already started is only reported: tell the user, who settles it in that slice's pane.
+
 When the holder of the turn is gone (its agent has no pane, or `herdr agent start` failed after step 7 took the turn), the queue stops: tell the user who holds it, and once they confirm, run `python3 SCRIPTS/stack.py turn <epic> <ticket> release` for that ticket.
 
 Done when `watch` prints `nothing to watch` and `next` prints `none:`.

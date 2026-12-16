@@ -17,9 +17,12 @@ every milestone in the ledger, raises a herdr notification named after the slice
 agent settles with nothing to report or a slice is blocked, prints each event and exits. Once a
 slice's PR is open its agent settles on every CI event, so only herdr's question UI counts then.
 A slice reaching pr-open releases its write turn; a ledger all ci-green is notified once.
+A `drift: #<n> <what>` line names a ticket whose scope the slice changed: watch records it once
+under the ledger's `## Drift`, holds slice #<n> when it is still pending, and notifies.
 
 next starts a slice only once every slice before it in the ledger has a pushed PR (pr-open or
-ci-green), so a re-run resumes without redoing finished slices. The write turn is a FIFO queue in
+ci-green), and waits at a held slice until `record --state pending` resumes it. A re-run resumes
+without redoing finished slices. The write turn is a FIFO queue in
 ~/.claude/stack/<epic>-turn.json: its first ticket is the only agent writing to the checkout.
 """
 
@@ -111,6 +114,7 @@ COLUMNS = ["order", "ticket", "blocked by", "state", "pane", "branch", "PR", "CI
 SETTLED = {"idle", "done", "blocked"}
 PUSHED = {"pr-open", "ci-green"}
 POLL_SECONDS = 15
+DRIFT_HEADER = "## Drift"
 
 
 def ticket_number(cell):
@@ -152,7 +156,50 @@ class Ledger:
         row = dict(zip(COLUMNS, self._cells(self.lines[index])))
         row.update({k: v for k, v in values.items() if v is not None})
         self.lines[index] = "|" + "|".join(f" {row[c]} " if row[c] else " " for c in COLUMNS) + "|"
+        self._save()
+
+    def _save(self):
         self.path.write_text("\n".join(self.lines) + "\n")
+
+    def has_drift(self, line):
+        return line in self.lines
+
+    def add_drift(self, line):
+        if DRIFT_HEADER not in self.lines:
+            self.lines += ["", DRIFT_HEADER, ""]
+        self.lines.append(line)
+        self._save()
+
+
+def read_drifts(epic, ticket):
+    path = stack_dir() / f"{epic}-status" / f"{ticket}.md"
+    if not path.exists():
+        return []
+    drifts = []
+    for line in path.read_text().splitlines():
+        key, _, value = line.partition(":")
+        target, _, what = value.strip().partition(" ")
+        if key.strip() == "drift" and target.startswith("#"):
+            drifts.append((target.lstrip("#"), what.strip()))
+    return drifts
+
+
+def record_drifts(epic, ledger, ticket):
+    events = []
+    rows = {ticket_number(row["ticket"]): row for row in ledger.slices()}
+    for target, what in read_drifts(epic, ticket):
+        line = f"- #{ticket} on #{target}: {what}"
+        if target not in rows or ledger.has_drift(line):
+            continue
+        ledger.add_drift(line)
+        label = rows[target]["ticket"]
+        if rows[target]["state"] in {"pending", "held"}:
+            ledger.record(target, state="held")
+            events.append(f"{label} is held: drift from #{ticket}: {what}")
+            notify(f"{label} is held", f"Drift from #{ticket}: {what}")
+        else:
+            events.append(f"{label} has already started: drift from #{ticket}: {what}")
+    return events
 
 
 def read_status(epic, ticket):
@@ -218,6 +265,7 @@ def watch_once(epic):
                 notify(f"{label} is blocked", reason)
             else:
                 events.append(f"{label}: {state} {status.get('pr', '')}".rstrip())
+        events += record_drifts(epic, ledger, ticket)
 
         agent = herdr_agent(row["pane"])
         if agent is None:
@@ -244,6 +292,8 @@ def next_slice(epic, default_branch):
             base = rows[position - 2]["branch"] if position > 1 else default_branch
             above = f"#{ticket_number(rows[position]['ticket'])}" if position < len(rows) else "none"
             return f"start: {row['ticket']}\nposition: {position}/{len(rows)}\nbase: {base}\nnext: {above}"
+        if row["state"] == "held":
+            return f"wait: {row['ticket']} is held for a ticket edit"
         if row["state"] not in PUSHED:
             return f"wait: {row['ticket']} has no PR yet"
     return "none: every slice has started"
