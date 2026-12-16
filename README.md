@@ -73,7 +73,7 @@ flowchart TD
 | `review-loop` | own | review with a fresh `code-reviewer` agent, minimal fixes, only decisions come back |
 | `pr-review` | own | review a teammate's PR in Conventional Comments |
 | `pr-triage` | own | ranks the PRs awaiting my review with a script, lets me pick mine and hands the rest to one agent team per PR or stack, which reviews and publishes through `pr-review` |
-| `create-pr` | own | PR from the branch's commits and a template, with before/after evidence (output, diagrams, screenshots) only when the diff calls for it |
+| `create-pr` | own | PR from the branch's commits and a template, with complexity, a merge-risk traffic light, how it was verified, before/after evidence (output, diagrams, screenshots) only when the diff calls for it, and a review guide published as a pull request artifact when the PR is too large for its body |
 | `babysit-pr` | wraps `babysit-pr` | watches the PR through CI and review, last step of `build`; fixes bots' findings on its own, and drafts every reply to a teammate for my approval |
 
 `agents/code-reviewer.md` is the reviewer `review-loop`, `pr-review` and `pr-triage`'s agent teams dispatch.
