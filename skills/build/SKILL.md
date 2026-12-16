@@ -103,3 +103,12 @@ Run the full tests, lint and typecheck of every workspace the change touches. Fi
 ## 11. Babysit
 
 Invoke `babysit-pr` with the PR, right after the report. The build is done when the required checks are green on the PR's head; tell the user then. `babysit-pr` keeps watching the teammates' review after that.
+
+## Stack mode
+
+`build-stack` starts each slice of an epic with `/build #<ticket> in stack mode`, naming its position `<k>/<total>`, its base branch, the next ticket and a **status file**. Every step runs as written, with these changes:
+
+- **Checkpoints.** The user answers checkpoints 1 and 2 in this pane, as in any build.
+- **Branch.** `commit-split`'s branch stacks on the base: `but branch new <branch> --above <base>`, or a plain new branch when the base is the default branch.
+- **PR.** Ask `create-pr` for an unattended **intermediate PR** with the epic, the base, the position and the next ticket.
+- **Status file.** It is how the orchestrator follows you: `key: value` lines it reads on its own. After the PR opens, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; when `babysit-pr` sees the checks green, set `state: ci-green`. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
