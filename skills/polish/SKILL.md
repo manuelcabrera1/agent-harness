@@ -11,7 +11,7 @@ Polish is about quality, not correctness: bugs and missing criteria are `review-
 
 ## 1. Scope and standards
 
-Pin the change with one diff command, reused at every step: this session's uncommitted change, as the harness config's `workflow.md` says (the `.config/` directory two levels above this skill's real directory), untracked files included.
+Pin the change with one diff command, reused at every step: this session's uncommitted change, as the config's `workflow.md` says (resolve it with `python3 <harness>/scripts/harness_config.py workflow.md`, `<harness>` being two levels above this skill's real directory; when it fails, stop and relay its message), untracked files included.
 
 Every edit stays on lines the change already touches. Code around it keeps its comments and its shape, even where it breaks the rules below.
 

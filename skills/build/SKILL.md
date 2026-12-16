@@ -7,7 +7,7 @@ description: Take a ticket or a concrete change all the way to an open PR and ba
 
 From a ticket or a prompt to an open PR with green CI. The user stops you at two **checkpoints**; everything between them runs on its own. Reply to the user in the language they wrote in.
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`): `tracker.md` for tickets, `workflow.md` for ids, branches and version control.
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` for tickets, `workflow.md` for ids, branches and version control.
 
 ## 1. Intent
 

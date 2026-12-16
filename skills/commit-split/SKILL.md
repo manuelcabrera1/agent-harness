@@ -7,7 +7,7 @@ description: Turn this session's finished, uncommitted work into a history of sm
 
 The implementation was written without committing; this skill writes the history. Each commit carries **one purpose** a reviewer can read on its own: the history tells the final design, never the path to it (no "address review", no "fix typo in previous commit").
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`). Its `workflow.md` says which version-control tool to use and how, the branch pattern, the commit conventions and the linters.
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Its `workflow.md` says which version-control tool to use and how, the branch pattern, the commit conventions and the linters.
 
 ## 1. Scope
 

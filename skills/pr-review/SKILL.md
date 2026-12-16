@@ -15,7 +15,7 @@ Read `~/.claude/code-review-style.json`. The fields that apply: `language`, `add
 
 ## 2. Scope
 
-From `gh pr view <n> --json number,url,title,body,baseRefName,headRefOid,commits,files` take the head sha and the base. Make the head sha available locally (fetch with the version-control tool in the harness config's `workflow.md`: the `.config/` directory two levels above this skill's real directory) and leave the workspace as it is: the reviewer reads with `git diff <base>...<head>` and `git show <head>:<path>`.
+From `gh pr view <n> --json number,url,title,body,baseRefName,headRefOid,commits,files` take the head sha and the base. Make the head sha available locally (fetch with the version-control tool in the config's `workflow.md`, resolved with `python3 <harness>/scripts/harness_config.py workflow.md`, `<harness>` being two levels above this skill's real directory; when it fails, stop and relay its message) and leave the workspace as it is: the reviewer reads with `git diff <base>...<head>` and `git show <head>:<path>`.
 
 ## 3. Context
 

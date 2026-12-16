@@ -7,7 +7,7 @@ description: Create one ticket in the issue tracker from a need, a bug, a closed
 
 Turn a need into one ticket. Reply to the user in the language they wrote in.
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`). Read `tracker.md` there first: where tickets live, their statuses, the title and body templates. Every write goes through its operations (**create**, **create child**, **start**).
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md` first: where tickets live, their statuses, the title and body templates. Every write goes through its operations (**create**, **create child**, **start**).
 
 ## Inputs
 

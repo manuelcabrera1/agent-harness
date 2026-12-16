@@ -7,7 +7,7 @@ description: Watch a pull request through CI and review until it is ready to mer
 
 Read `~/.agents/skills/babysit-pr/SKILL.md` and follow it, with the changes below. Where they disagree, these win. Reply to the user in the language they wrote in.
 
-The **harness config** is the `.config/` directory two levels above this skill's real directory (resolve the base directory with `realpath`, then `../..`): `workflow.md` for version control, commits and the repo's **review bots** and **status bots**.
+The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `workflow.md` for version control, commits and the repo's **review bots** and **status bots**.
 
 ## Waiting
 
