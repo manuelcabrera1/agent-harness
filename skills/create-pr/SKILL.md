@@ -114,7 +114,7 @@ Some PRs are too large for the body to hand over their context. For those, write
 
 Otherwise no guide: on a small or medium PR the body already carries the context, and a second document is one more thing to read. `always` writes one for every PR that is not docs, config or tests only; `never` turns the step off.
 
-When a guide applies, read [references/review-guide.md](references/review-guide.md) and write it. The body does not mention it yet: step 10 adds the link once the guide is published. Keep the Solution itself to its usual summary: the walkthrough lives in the guide.
+When a guide applies, read [references/review-guide.md](references/review-guide.md) and write it. The body does not mention it yet: step 10 adds the link once the guide is published. Keep the Solution to the key decisions in a few lines: the walkthrough lives in the guide.
 
 ### 8. Show the draft and confirm
 
@@ -141,7 +141,7 @@ Add `--base <branch>` when the detected base isn't right, `--assignee <assignee>
 
 ### 10. Publish the review guide
 
-When step 7 wrote a guide, publish it as [references/review-guide.md](references/review-guide.md) says. Once `publish` succeeds, add one line at the top of the Solution, `📖 Review guide: <artifact URL>` (translated), with `gh pr edit --body-file`. When it can't be published, leave the body as it is and tell the user why and how to enable it.
+When step 7 wrote a guide, publish it as [references/review-guide.md](references/review-guide.md) says. Once `publish` succeeds, read the PR's current body with `gh pr view <pr> --json body -q .body`, add one line at the top of the Solution, `📖 Review guide: <artifact URL>` (translated), and write it back with `gh pr edit <pr> --body-file -`. When it can't be published, leave the body as it is, tell the user why and how to enable it, and give them the guide's text so they can decide whether to post it.
 
 ## Examples
 
