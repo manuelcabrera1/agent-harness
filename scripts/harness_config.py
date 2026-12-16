@@ -8,6 +8,8 @@
                                   root, or drop its pointer
   harness_config.py --record-answer <question> <answer>
                                   record the answer to a doubt about the conventions
+  harness_config.py --target <file>
+                                  print where <file> is written in the project config
 
 The project config is ~/.claude/harness/projects/<owner>/<repo>/, named by the checkout's
 `origin`; there is no global layer (docs/adr/0003). Exits 1 with the reason on stderr when
@@ -59,6 +61,12 @@ def resolve(name, cwd):
             f"{name} is missing for project {key}: looked in {project}/; run /harness-setup to create it"
         )
     return path
+
+
+def target(name, cwd):
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise ConfigError(f"{name} is no config file name: give a bare name such as workflow.md")
+    return harness_dir() / "projects" / project_key(cwd) / name
 
 
 # Where GitHub and commitlint look, as (directory, file names); names match case-insensitively.
@@ -198,9 +206,12 @@ def main():
     action.add_argument("--conventions", action="store_true")
     action.add_argument("--record-pointer", nargs=2, metavar=("KIND", "PATH"))
     action.add_argument("--record-answer", nargs=2, metavar=("QUESTION", "ANSWER"))
+    action.add_argument("--target", metavar="FILE")
     args = parser.parse_args()
     try:
-        if args.record_pointer:
+        if args.target:
+            print(target(args.target, Path.cwd()))
+        elif args.record_pointer:
             kind, path = args.record_pointer
             if kind not in CONVENTION_FILES:
                 raise ConfigError(f"{kind} is no repo convention: use one of {', '.join(CONVENTION_FILES)}")
