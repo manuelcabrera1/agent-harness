@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Resolve a config file for the current checkout.
 
-  harness_config.py <file>        print the project config's file, else the global config's
+  harness_config.py <file>        print the project config's file
   harness_config.py --conventions print the repo conventions found in the checkout, as JSON
   harness_config.py --record-pointer <kind> <path|none>
                                   record which candidate a convention is, relative to the repo
@@ -10,10 +10,10 @@
                                   record the answer to a doubt about the conventions
 
 The project config is ~/.claude/harness/projects/<owner>/<repo>/, named by the checkout's
-`origin`; the global config is ~/.claude/harness/. Exits 1 with the reason on stderr when
-the file is in neither layer or the checkout has no `origin`.
+`origin`; there is no global layer (docs/adr/0003). Exits 1 with the reason on stderr when
+the project config lacks the file or the checkout has no `origin`.
 
-Repo conventions rank above both layers (docs/adr/0002). Pointers and answers live in the
+Repo conventions rank above the project config (docs/adr/0002). Pointers and answers live in the
 project config's conventions.json. A convention whose pointer names no file found, or with
 several candidates of the top rank (tracked above untracked), carries a `doubt` and no `path`.
 """
@@ -23,11 +23,6 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-
-# A global tracker would send every project's tickets to one team's tracker, and pointers
-# into one repo mean nothing in another.
-PROJECT_ONLY = {"tracker.md", "conventions.json"}
-
 
 class ConfigError(Exception):
     pass
@@ -56,16 +51,12 @@ def project_key(cwd):
 
 
 def resolve(name, cwd):
-    harness = harness_dir()
     key = project_key(cwd)
-    candidates = [harness / "projects" / key / name]
-    if name not in PROJECT_ONLY:
-        candidates.append(harness / name)
-    for path in candidates:
-        if path.is_file():
-            return path
-    looked_in = " and ".join(f"{path.parent}/" for path in candidates)
-    raise ConfigError(f"{name} is missing for project {key}: looked in {looked_in}")
+    project = harness_dir() / "projects" / key
+    path = project / name
+    if not path.is_file():
+        raise ConfigError(f"{name} is missing for project {key}: looked in {project}/")
+    return path
 
 
 # Where GitHub and commitlint look, as (directory, file names); names match case-insensitively.
