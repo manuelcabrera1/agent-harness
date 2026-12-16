@@ -26,6 +26,7 @@ Fill in how your tracker performs each one. Skills only ever name these.
 | **block** | <mark a ticket as blocked by another> |
 | **start** | <move to in progress, add to the current sprint/iteration> |
 | **read** | <read a ticket with its full body> |
+| **edit** | <replace a ticket's body> |
 | **comment** | <comment on a ticket> |
 | **move** | <change status> |
 | **list** | <list tickets, paginating to the end> |
