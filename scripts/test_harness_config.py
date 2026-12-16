@@ -269,6 +269,19 @@ class RepoConventionsTest(unittest.TestCase):
         self.assertIn("CONTRIBUTING.md", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_a_malformed_conventions_json_fails_naming_the_file(self):
+        recorded = self.home / ".claude/harness/projects/owner/repo/conventions.json"
+        recorded.parent.mkdir(parents=True)
+        for content in ("x", "[]", '{"pointers": []}', '{"answers": "x"}'):
+            with self.subTest(content=content):
+                recorded.write_text(content)
+
+                result = self.run_resolver("--conventions")
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(str(recorded), result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_a_recorded_answer_comes_back_with_the_conventions(self):
         question = "CONTRIBUTING.md asks for squash merges; workflow.md merges with a merge commit. Which wins?"
 
