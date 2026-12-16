@@ -85,6 +85,63 @@ An issue's id is `#<n>`, its number. Every `gh issue` command takes the bare num
 
 Triage roles map onto labels: `needs-triage` and `needs-info` → no status label, `ready-for-agent` and `ready-for-human` → `to-do`, `wontfix` → closed as not planned (`gh issue close <n> --reason "not planned"`). When a skill says "publish to the issue tracker", that is **create**.
 
+## Adapter example: none (local files)
+
+A filled-in adapter to copy in place of the one above when the project has no tracker. Each ticket is a markdown file in `tickets/`, beside this `tracker.md` in the project config, so tickets stay outside the repo. Operate with your file tools.
+
+### Ticket file
+
+`tickets/<n>-<slug>.md`, where `<n>` is the ticket's id and `<slug>` the first six words of its title, lowercase ASCII letters and digits joined by `-`: accents stripped (á→a, ñ→n), other characters and words left empty dropped, and `<n>.md` when nothing remains. The name is fixed at **create**: retitling a ticket keeps its file. Tickets are never deleted, so ids stay unique: a dropped ticket moves to `done`. Humans and skills write the id as `#<n>`; that names a local file, never a GitHub issue or PR, so a PR body names the ticket by its title in place of `Closes #<n>`. In replies to the user, the ticket's link is the file's absolute path; inside ticket files, links are relative (`[#1 <title>](1-<slug>.md)`). The **Source follow-up** names it as `#<n> <title>`, with no link: no one in the thread can open the file.
+
+```markdown
+---
+status: to-do
+parent: 1
+blocked_by: [2, 3]
+---
+
+# <title>
+
+<the Ticket body or Epic body from the team convention>
+
+## Tickets
+
+- [#2 <title>](2-<slug>.md)
+
+## Comments
+
+### 2026-01-31
+
+<comment>
+```
+
+`parent` and `blocked_by` appear only when set, `## Tickets` only in an epic, `## Comments` from the first comment on. The two sections always close the file in this order.
+
+### Operations
+
+| Operation | How |
+|---|---|
+| **create** | Take the highest `<n>` in `tickets/` plus one (`1` when it is empty or missing) and write the file with `status: to-do`. When another `tickets/<n>-*.md` now exists, a concurrent session took the id: if your file name sorts after the other, rename yours to the next free `<n>`. |
+| **create child** | **create** with `parent: <parent n>`, then append `- [#<n> <title>](<n>-<slug>.md)` to the parent's `## Tickets`, adding the section right after its body when absent. |
+| **block** | Append the blocker's `<n>` to the blocked ticket's `blocked_by: [...]`, adding the key when absent. |
+| **start** | **move** to `in-progress`. |
+| **read** | Read `tickets/<n>-*.md` whole: frontmatter, body, children and comments. For an epic, also read the files its `## Tickets` lists. |
+| **edit** | Replace the body: everything after the title up to `## Tickets`, `## Comments` or the end of the file. The frontmatter, the title and both sections stay. |
+| **comment** | Append `### <today, YYYY-MM-DD>` and the comment to `## Comments`, adding the section at the end when absent; each comment gets its own heading. |
+| **move** | Set `status` in the frontmatter. |
+| **list** | Every file in `tickets/`, with its frontmatter and title. |
+| **search** | Case-insensitive grep across `tickets/`. |
+
+### Status lifecycle
+
+| Moment | Status |
+|---|---|
+| Created from a design, to be done later | `to-do` |
+| Work starts on it | **start** → `in-progress` |
+| Its PR is merged, or it is dropped | **move** → `done`, by the user: nothing closes a local ticket on merge |
+
+Triage roles map to `to-do`, except `wontfix` → `done`. When a skill says "publish to the issue tracker", that is **create**.
+
 ## Team convention
 
 ### Title
