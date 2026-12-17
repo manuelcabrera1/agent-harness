@@ -82,24 +82,59 @@ Invoke `review-loop`, passing the intent, the acceptance criteria and the out of
 
 Only when `review-loop` returns items under **Needs decision** or `polish` left proposals: show them, one line each with the options and its recommendation, and wait. Apply the answers. With nothing to decide, go straight on.
 
-## 8. Verify
+## 8. Verify and publish, in a subagent
 
-The only check run of the flow besides the TDD cycles of step 4: `polish` and `review-loop` run none. From here on the tree changes only through the linters of `commit-split`, so what passes is what gets committed.
+Verifying and publishing need neither the user nor this conversation, so a subagent runs them and their output stays out of this context.
 
-Run the full tests, lint and typecheck of every workspace the change touches. Fix a failure the change caused in place when the fix keeps every exported name, signature, type and the intended behaviour, in at most ~10 lines; a bigger fix goes back to step 6. Done when they pass, or when a failure is shown to predate the change.
+### Hand off
 
-## 9. Publish
+Write the **handoff file** as [`handoff.md`](handoff.md) defines it, then start a `general-purpose` subagent in the foreground with this brief, filled in:
 
-1. Invoke `commit-split`, on the branch named after the ticket.
-2. Push the branch as `workflow.md` says, then invoke `create-pr` with the ticket id, asking for an unattended PR. Invoking `/build` is the user's request to push and open that PR, ready for review.
-3. Invoke `tracker-sync`.
+```
+Read <handoff file> and <this skill's real directory>/SKILL.md. For the ticket in the handoff file, run "The subagent's work" of step 8 in SKILL.md, applying "Stack mode"'s Branch and PR items when the handoff's Stack section is filled, and the Evidence slice's evidence PR when its Next is none. End with the report that section defines, and nothing after it.
+```
+
+The brief points to the file and carries none of its content.
+
+### The subagent's work
+
+1. **Verify.** The only check run of the flow besides the TDD cycles of step 4: `polish` and `review-loop` run none. From here on the tree changes only through the linters of `commit-split`, so what passes is what gets committed. Run the full tests, lint and typecheck of every workspace the change touches. Fix a failure the change caused in place when the fix keeps every exported name, signature, type and the intended behaviour, in at most ~10 lines; a bigger fix stops the work. Done when they pass, or when a failure is shown to predate the change.
+2. **Commit.** Invoke `commit-split`, on the branch named after the ticket, committing only the session changes the handoff lists, plus the edits step 1 made. Leave alone what another agent's branch already holds; any other changed file the handoff does not list stops the work, where `commit-split` would ask about it.
+3. **Publish.** Push the branch as `workflow.md` says, then invoke `create-pr` with the ticket id, asking for an unattended PR. Invoking `/build` is the user's request to push and open that PR, ready for review.
+
+The report is exactly these lines, `none` where a step did not get that far:
+
+```
+stopped: none | fix beyond step 8's limit | unclear ownership | other: <why>
+verification: passed | <each failure: the test, why it fails, and why it predates the change or what the fix would change>
+unclear: none | <each path the handoff does not list>
+commits:
+- <short sha> <message>      (oldest first)
+branch: <branch>
+pr: <url>
+pr notes: none | <evidence create-pr left out, a review guide it could not publish>
+```
+
+### On return
+
+- **`stopped: none`**: go on to step 9 with the report.
+- **`stopped: fix beyond step 8's limit`**: go back to step 6 with the failures in `verification`, then hand off again.
+- **`stopped: other`**: relay the reason to the user and ask how to go on; in stack mode, also write `blocked:` to the status file.
+- **`stopped: unclear ownership`**: ask the user whether each `unclear` path belongs to this change, update the handoff's session changes with the answer, and hand off again.
+
+## 9. Track
+
+Invoke `tracker-sync` here, in the orchestrator: it reads the session's decisions from this transcript.
 
 ## 10. Report
+
+From the subagent's report and this conversation:
 
 - The PR as a link, and the ticket as a link named by its title.
 - The commits, oldest first.
 - Tests that changed against checkpoint 1: added, removed, and why.
 - The review's follow-ups.
+- The subagent's `pr notes`.
 
 ## 11. Babysit
 
@@ -109,9 +144,10 @@ Invoke `babysit-pr` with the PR, right after the report. The build is done when 
 
 `build-stack` starts each slice of an epic with `/build #<ticket> in stack mode`, naming its position `<k>/<total>`, its base branch, the next ticket and a **status file**. Every step runs as written, with these changes:
 
+- **Handoff.** Fill the handoff file's Stack section.
 - **Checkpoints.** The user answers checkpoints 1 and 2 in this pane, as in any build.
 - **Branch.** `commit-split`'s branch stacks on the base: `but branch new <branch> --above <base>`, or a plain new branch when the base is the default branch.
 - **PR.** Ask `create-pr` for an unattended **intermediate PR** with the epic, the base, the position and the next ticket.
 - **Evidence slice.** The slice at the top, whose next ticket is `none`, proves the whole feature. Its tests are end to end. `review-loop` reviews the whole stack: pass it the default branch as its base and every slice's branch in the ledger, with this session's work, and as its intent the epic plus every slice's acceptance criteria and out of scope, read from the tracker, in place of step 1's. Ask `create-pr` for an unattended **evidence PR** instead of an intermediate one.
 - **Babysit.** Invoke `babysit-pr` with the epic and this ticket, so each fix waits for the stack's write turn.
-- **Status file.** It is how the orchestrator follows you: `key: value` lines it reads on its own. After the PR opens, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; each time `babysit-pr` sees the checks green, set `state: ci-green`. When a checkpoint's discussion changes the scope of a ticket higher in the stack, add `drift: #<n> <what changes>`, one line per ticket, and keep building your own slice: the orchestrator holds that slice and proposes the edit. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
+- **Status file.** It is how `build-stack` follows you: `key: value` lines it reads on its own. You write it, never the subagent. When the subagent's report brings the PR, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; each time `babysit-pr` sees the checks green, set `state: ci-green`. When a checkpoint's discussion changes the scope of a ticket higher in the stack, add `drift: #<n> <what changes>`, one line per ticket, and keep building your own slice: `build-stack` holds that slice and proposes the edit. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
