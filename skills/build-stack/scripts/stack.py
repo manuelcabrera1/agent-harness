@@ -12,8 +12,9 @@
 STACK is <git common dir>/stack of the checkout it runs from: one per repo, shared by its linked
 worktrees and never committed. Run every command from the epic's checkout.
 
-Each file is the JSON the tracker's **read** operation prints. check and plan exit 1, listing every
-problem, when the structure fails. An existing ledger is never overwritten.
+Each file is one ticket in a tracker-neutral shape, {"id", "title", "open", "blocked_by": [id]},
+and the epic is {"id", "title"}. check and plan exit 1, listing every problem, when the structure
+fails. An existing ledger is never overwritten.
 
 watch reads each started slice's agent (`herdr agent get slice-<n>`) and its status file,
 STACK/<epic>-status/<n>.md (`branch:`, `pr:`, `state:` or `blocked:` lines). It records
@@ -51,7 +52,7 @@ def load(path):
 
 
 def blockers(issue):
-    return {node["number"] for node in issue.get("blockedBy", {}).get("nodes", [])}
+    return set(issue["blocked_by"])
 
 
 def has_evidence_ticket(slices):
@@ -110,9 +111,9 @@ def render_ledger(epic, order, slices):
 
 
 def check_structure(issues):
-    open_issues = [i for i in issues if i["state"] == "OPEN"]
-    numbers = {i["number"] for i in open_issues}
-    slices = {i["number"]: {"issue": i, "blockers": blockers(i) & numbers} for i in open_issues}
+    open_issues = [i for i in issues if i["open"]]
+    ids = {i["id"] for i in open_issues}
+    slices = {i["id"]: {"issue": i, "blockers": blockers(i) & ids} for i in open_issues}
     problems = [f"cycle: {', '.join(f'#{n}' for n in c)}" for c in cycles(slices)]
     if not has_evidence_ticket(slices):
         problems.append("no evidence ticket: no sub-issue is blocked by every other one")
@@ -462,12 +463,12 @@ def main():
         print(f"{position}. #{number} {slices[number]['issue']['title']}")
     if args.command == "check":
         return
-    ledger = stack_dir() / f"{epic['number']}.md"
+    ledger = stack_dir() / f"{epic['id']}.md"
     if ledger.exists():
         print(f"ledger: {ledger} already exists, left untouched")
         return
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    ledger.write_text(render_ledger(epic["number"], order, slices))
+    ledger.write_text(render_ledger(epic["id"], order, slices))
     print(f"ledger: {ledger}")
 
 
