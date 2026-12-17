@@ -1,10 +1,12 @@
 import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "stack.py"
@@ -663,6 +665,101 @@ class ConcurrentRecordTest(ThreeSlicesTest):
         self.assertIn("| pr-open |", self.row(41))
         self.assertIn("| pending |", self.row(43))
         self.assertIn("- #41 on #42: codes are stored lowercase", self.ledger.read_text())
+
+
+STUB_GH = """#!/bin/sh
+pr="$STUB_PRS/${3##*/}"
+cat "$pr"
+[ -f "$pr.after" ] && mv "$pr.after" "$pr"
+exit 0
+"""
+
+
+class CleanTest(ThreeSlicesTest):
+    def setUp(self):
+        super().setUp()
+        self.prs = self.home / "prs"
+        self.prs.mkdir()
+        gh = self.home / "bin" / "gh"
+        gh.write_text(STUB_GH)
+        gh.chmod(0o755)
+        self.env["STUB_PRS"] = str(self.prs)
+
+    def write_stack(self, **states):
+        rows = []
+        for position, (ticket, pr) in enumerate([(41, 7), (42, 8), (43, 9)], start=1):
+            state = states.get(f"pr{pr}", "MERGED")
+            url = "" if state is None else f"https://github.com/acme/shop/pull/{pr}"
+            rows.append(f"| {position} | #{ticket} {TITLES[ticket]} | - | ci-green | slice-{ticket} | {ticket}-branch | {url} |")
+            if state:
+                (self.prs / str(pr)).write_text(json.dumps({"state": state}))
+        self.ledger.write_text(THREE_SLICES.format(rows="\n".join(rows)))
+        (self.stack / "40-notes.md").write_text("notes")
+        self.write_status(41, "state: ci-green\n")
+        (self.stack / "40-turn.json").write_text('{"queue": []}')
+        (self.stack / "40-turn.lock").write_text("")
+        (self.stack / "40.lock").write_text("")
+        (self.stack / "40-watch.json").write_text("{}")
+        (self.stack / "41.md").write_text("another epic's ledger")
+
+    def test_deletes_the_epic_state_once_every_pr_is_merged(self):
+        self.write_stack()
+
+        result = self.run_stack("clean", "40")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(p.name for p in self.stack.iterdir()), ["41.md"])
+
+    def test_an_open_pr_or_a_slice_without_one_keeps_every_file(self):
+        self.write_stack(pr8="OPEN", pr9=None)
+        before = sorted(p.name for p in self.stack.iterdir())
+
+        result = self.run_stack("clean", "40")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("#42 Apply a code to the cart total: https://github.com/acme/shop/pull/8 is open", result.stdout)
+        self.assertIn("#43 Integration and evidence: no PR", result.stdout)
+        self.assertNotIn("#41", result.stdout)
+        self.assertEqual(sorted(p.name for p in self.stack.iterdir()), before)
+
+    def test_a_pr_closed_without_merging_stops_the_wait(self):
+        self.write_stack(pr8="CLOSED", pr9="OPEN")
+
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "clean", "40", "--wait"],
+            cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10,
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pull/8 is closed", result.stdout)
+        self.assertTrue(self.ledger.exists())
+
+    def test_the_wait_deletes_the_state_once_the_last_pr_merges(self):
+        self.write_stack(pr9="OPEN")
+        (self.prs / "9.after").write_text(json.dumps({"state": "MERGED"}))
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
+        import stack
+
+        with contextlib.chdir(self.checkout), mock.patch.dict(os.environ, self.env), mock.patch.object(
+            stack, "MERGE_POLL_SECONDS", 0
+        ), contextlib.redirect_stdout(io.StringIO()) as out:
+            stack.clean(40, wait=True)
+
+        self.assertIn("its state is deleted", out.getvalue())
+        self.assertEqual(sorted(p.name for p in self.stack.iterdir()), ["41.md"])
+
+    def test_a_slice_without_a_pr_stops_the_wait(self):
+        self.write_stack(pr9=None)
+
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "clean", "40", "--wait"],
+            cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10,
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("#43 Integration and evidence: no PR", result.stdout)
+        self.assertTrue(self.ledger.exists())
 
 
 if __name__ == "__main__":
