@@ -58,7 +58,9 @@ Write every reply in the voice of `pr-review`: read its step 6 (`pr-review/SKILL
 
 ## In a stack
 
-When `build` runs in stack mode, it names the epic and the slice's ticket. The slices share one checkout, so every write of a fix waits for the **write turn**, with `STACK` standing for `python3 <harness>/skills/build-stack/scripts/stack.py`:
+When `build` runs in stack mode, it names the epic, the slice's ticket, the ledger and the slice's status file. Each time the required checks turn green on the head, set `state: ci-green` in that status file, keeping its other lines: `build-stack` reads it to follow the stack.
+
+The slices share one checkout, so every write of a fix waits for the **write turn**, with `STACK` standing for `python3 <harness>/skills/build-stack/scripts/stack.py`:
 
 1. Before the first edit of a fix, run `STACK turn <epic> <ticket> take --wait`. It returns once the turn is yours, after the implementer above has committed and pushed.
 2. Fix, test and commit as **Fixes and the base branch** says. GitButler restacks the branches above onto your commit.
