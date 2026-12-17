@@ -15,7 +15,7 @@ When `HERDR_ENV` is empty or unset, reply that `build-stack` runs only inside he
 
 The **config** comes from its resolver: `python3 <harness>/scripts/harness_config.py <file>`, run from the checkout (`<harness>` is two levels above this skill's real directory: `realpath` the base directory, then `../..`), prints the path of `<file>` for this project. When it fails, stop and relay its message. Read its `tracker.md`.
 
-**read** the epic, then every sub-issue it lists, saving each result as JSON in the scratchpad. `stack.py` reads the JSON of the GitHub Issues adapter (`state`, `blockedBy.nodes`); when the tracker's **read** prints anything else, say that `build-stack` needs that adapter and stop. `SCRIPTS` below is this skill's `scripts/` directory.
+**read** the epic, then every sub-issue it lists. Save each one in the scratchpad as the JSON `stack.py` takes from any tracker: `{"id", "title", "open", "blocked_by"}`, where `id` is the tracker's id for the ticket as a string with no leading `#` (`"12"`, `"PD-12"`), `open` is false once the ticket is closed or done, and `blocked_by` lists the ids of the tickets blocking it; the epic as `{"id", "title"}`. `SCRIPTS` below is this skill's `scripts/` directory.
 
 ## 3. Structure
 
