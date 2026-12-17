@@ -47,7 +47,9 @@ flowchart TD
     end
 
     subgraph BK ["/build-stack"]
-      GT[/"⏸ structure + open decisions"/] --> SL[one /build per slice, stacked PRs]
+      GT[/"⏸ structure + open decisions"/] --> LG[ledger + shared notes]
+      LG --> SL[one /build per slice, each in its herdr pane, stacked PRs]
+      SL --> EV[evidence slice · whole-stack review, end-to-end tests, evidence PR]
     end
 
     TQ -- epic --> BK
@@ -62,7 +64,7 @@ flowchart TD
 | `/design` | an initiative or a plan | tickets in the tracker; the session ends there |
 | `/diagnose` | something broken | the cause and a red regression test, handed to `/build` or left as a ticket |
 | `/build` | a ticket or a concrete change | an open PR with green CI; a ticket is created first when there is none; an epic goes to `/build-stack` |
-| `/build-stack` | an epic whose sub-issues carry blocking edges | one PR per sub-issue, stacked in blocking order, each slice's agent visible in herdr; never merged |
+| `/build-stack` | an epic whose sub-issues carry blocking edges, reached from `/dev` or `/build` on an epic | one PR per sub-issue, stacked in blocking order, each slice's agent visible in its own herdr pane; the top PR carries the whole feature's evidence; never merged |
 | `/explore` | a bounded question | an answer with `file:line` evidence |
 
 ## Skills
@@ -99,7 +101,8 @@ flowchart TD
    ln -s "$PWD/agents/code-reviewer.md" ~/.claude/agents/
    ```
 
-3. Unlink from `~/.claude/skills/` the skills a wrapper replaces (`diagnosing-bugs`, `grilling`, `to-spec`, `to-tickets`, `babysit-pr`; linking this repo's `grilling` or `babysit-pr` takes its place) and the ones a flow replaces (`implement`, `code-review`, `ask-matt`), so they do not compete for the same prompts. They stay in `~/.agents/skills/` for the wrappers to read.
+3. `build-stack` runs only inside [herdr](https://herdr.dev), where each slice's agent gets a visible pane: install it and start Claude Code from a herdr pane before invoking `/build-stack`.
+4. Unlink from `~/.claude/skills/` the skills a wrapper replaces (`diagnosing-bugs`, `grilling`, `to-spec`, `to-tickets`, `babysit-pr`; linking this repo's `grilling` or `babysit-pr` takes its place) and the ones a flow replaces (`implement`, `code-review`, `ask-matt`), so they do not compete for the same prompts. They stay in `~/.agents/skills/` for the wrappers to read.
 
 ## Configure
 
