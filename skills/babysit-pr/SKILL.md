@@ -62,7 +62,7 @@ When `build` runs in stack mode, it names the epic and the slice's ticket. The s
 
 1. Before the first edit of a fix, run `STACK turn <epic> <ticket> take --wait`. It returns once the turn is yours, after the implementer above has committed and pushed.
 2. Fix, test and commit as **Fixes and the base branch** says. GitButler restacks the branches above onto your commit.
-3. Their CI will run again: in the status file of each slice above yours, `~/.claude/stack/<epic>-status/<ticket>.md`, set `state: pr-open`, so the stack is not reported green before that CI ends. The slices above are the rows below yours in the ledger, `~/.claude/stack/<epic>.md`.
+3. Their CI will run again: in the status file of each slice above yours, `<epic>-status/<ticket>.md` beside the ledger your brief names, set `state: pr-open`, so the stack is not reported green before that CI ends. The slices above are the rows below yours in the ledger.
 4. Push this branch, then each branch above it, bottom first, with `but push <branch> --with-force`: the restack rewrote their commits. Their names are the `branch` column of those ledger rows.
 5. Run `STACK turn <epic> <ticket> release`.
 
