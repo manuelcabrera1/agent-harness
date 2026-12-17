@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "stack.py"
@@ -577,6 +578,24 @@ class DriftTest(ThreeSlicesTest):
 
         self.assertIn("#43 Integration and evidence is held: drift from #42", result.stdout)
         self.assertTrue(any("#43 Integration and evidence is held" in n for n in self.notifications()))
+
+
+class ConcurrentRecordTest(ThreeSlicesTest):
+    def test_a_record_between_load_and_save_survives(self):
+        self.write_slices(s41=("running", ""), s43=("held", ""))
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
+        import stack
+
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            ledger = stack.Ledger(40)
+            self.run_stack("record", "40", "43", "--state", "pending")
+            ledger.record(41, state="pr-open")
+            ledger.add_drift("- #41 on #42: codes are stored lowercase")
+
+        self.assertIn("| pr-open |", self.row(41))
+        self.assertIn("| pending |", self.row(43))
+        self.assertIn("- #41 on #42: codes are stored lowercase", self.ledger.read_text())
 
 
 if __name__ == "__main__":
