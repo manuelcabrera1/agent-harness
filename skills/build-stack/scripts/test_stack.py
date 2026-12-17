@@ -13,14 +13,8 @@ SCRIPT = Path(__file__).resolve().parent / "stack.py"
 EPIC = 23
 
 
-def issue(number, blocked_by=(), state="OPEN"):
-    return {
-        "number": number,
-        "title": f"Slice {number}",
-        "state": state,
-        "body": "## Acceptance criteria\n\n- [ ] it works\n",
-        "blockedBy": {"nodes": [{"number": n} for n in blocked_by]},
-    }
+def issue(ticket, blocked_by=(), open=True):
+    return {"id": ticket, "title": f"Slice {ticket}", "open": open, "blocked_by": list(blocked_by)}
 
 
 def git_repo(path):
@@ -37,10 +31,10 @@ class PlanTest(unittest.TestCase):
         self.checkout = git_repo(self.home / "checkout")
         self.ledger = self.checkout / ".git" / "stack" / f"{EPIC}.md"
 
-    def plan(self, *issues, command="plan", cwd=None):
-        epic = {"number": EPIC, "subIssues": {"nodes": [{"number": i["number"]} for i in issues]}}
+    def plan(self, *issues, command="plan", cwd=None, epic=EPIC):
+        epic = {"id": epic, "title": "Epic"}
         files = []
-        for name, data in [("epic", epic)] + [(str(i["number"]), i) for i in issues]:
+        for name, data in [("epic", epic)] + [(str(i["id"]), i) for i in issues]:
             path = self.home / f"{name}.json"
             path.write_text(json.dumps(data))
             files.append(str(path))
@@ -129,7 +123,7 @@ class PlanTest(unittest.TestCase):
         self.assertIn("already exists", result.stdout)
 
     def test_ignores_closed_sub_issues_and_blockers_outside_the_epic(self):
-        result = self.plan(issue(1, [99]), issue(2, state="CLOSED"), issue(3, [1, 2]))
+        result = self.plan(issue(1, [99]), issue(2, open=False), issue(3, [1, 2]))
 
         self.assertEqual(result.returncode, 0, result.stdout)
         ledger = self.ledger.read_text()
@@ -150,6 +144,15 @@ class PlanTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "- cycle: #1, #2\n")
+
+    def test_plans_tickets_of_any_tracker_from_the_tracker_neutral_shape(self):
+        result = self.plan(issue("PD-11"), issue("PD-12", ["PD-11", "PD-99"]), issue("PD-13", open=False), epic="PD-10")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        ledger = (self.checkout / ".git" / "stack" / "PD-10.md").read_text()
+        self.assertIn("| 1 | #PD-11 Slice PD-11 | - | pending |", ledger)
+        self.assertIn("| 2 | #PD-12 Slice PD-12 | #PD-11 | pending |", ledger)
+        self.assertNotIn("PD-13", ledger)
 
 
 LEDGER = """# Ledger epic #40
