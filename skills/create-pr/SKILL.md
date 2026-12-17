@@ -24,8 +24,16 @@ When the invocation asks for an unattended PR, open it **ready for review** and 
 When the invocation asks for an **intermediate PR**, it names the slice's position `<k>/<total>` in a stack, its epic, its base branch and the next ticket. The PR is one layer of a stack: it proves it breaks nothing, and the evidence PR at the top of the stack proves the whole feature.
 
 - Pass `--base <base>` to `gh pr create`.
-- The body opens with a `## Stack` section, above Problem: `Slice <k>/<total> of #<epic> · base \`<base>\` · next #<next>`, ending with `top of the stack` instead of the next ticket when there is none.
+- The body opens with a `## Stack` section, above Problem: `Slice <k>/<total> of #<epic> · base \`<base>\` · next #<next>`.
 - How I verified it lists the tests run with their results and the CI checks the PR must pass. Step 6 gives no evidence: no screenshots, no Before and After.
+
+### Evidence PR in a stack
+
+When the invocation asks for an **evidence PR**, it names the same as for an intermediate PR, with no next ticket: the PR sits at the top of the stack and proves the whole feature.
+
+- Pass `--base <base>` and open the body with the `## Stack` section, ending with `top of the stack` instead of the next ticket.
+- How I verified it lists the end-to-end tests of the whole feature with their results, and the CI checks.
+- Step 6 decides the evidence for the whole stack's diff against the default branch, not only this branch's: the reviewer judges the feature here.
 
 ## Workflow
 
