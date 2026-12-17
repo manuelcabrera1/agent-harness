@@ -86,3 +86,5 @@ Done when `watch` prints `nothing to watch` and `next` prints `none:`.
 ## 9. End
 
 `watch` has raised the notification that the stack is open and green. Reply with each slice's PR in stack order, bottom first, and the ledger's path. The stack stays open: merging it is the user's call.
+
+The epic's state lives until the stack merges. Run `python3 SCRIPTS/stack.py clean <epic> --wait` from the checkout in the background, and tell the user it deletes every file of the epic in the stack directory once every PR is merged, and that they can run the same command themselves if this session closes first. When it exits, relay its output: 0 means the state is deleted; 1 names a PR closed without merging, and the state stays.
