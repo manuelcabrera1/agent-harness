@@ -58,14 +58,16 @@ class PlanTest(unittest.TestCase):
         result = self.plan(issue(4, [2, 3]), issue(3, [1]), issue(2, [1]), issue(1))
 
         self.assertEqual(result.returncode, 0, result.stdout)
-        rows = [line for line in self.ledger.read_text().splitlines() if line.startswith("| ") and "pending" in line]
+        lines = self.ledger.read_text().splitlines()
+        self.assertIn("| order | ticket | blocked by | state | pane | branch | PR |", lines)
+        rows = [line for line in lines if line.startswith("| ") and "pending" in line]
         self.assertEqual(
             rows,
             [
-                "| 1 | #1 Slice 1 | - | pending | | | | |",
-                "| 2 | #2 Slice 2 | #1 | pending | | | | |",
-                "| 3 | #3 Slice 3 | #1 | pending | | | | |",
-                "| 4 | #4 Slice 4 | #2, #3 | pending | | | | |",
+                "| 1 | #1 Slice 1 | - | pending | | | |",
+                "| 2 | #2 Slice 2 | #1 | pending | | | |",
+                "| 3 | #3 Slice 3 | #1 | pending | | | |",
+                "| 4 | #4 Slice 4 | #2, #3 | pending | | | |",
             ],
         )
         self.assertIn(str(self.ledger), result.stdout)
@@ -113,10 +115,10 @@ class PlanTest(unittest.TestCase):
 
 LEDGER = """# Ledger epic #40
 
-| order | ticket | blocked by | state | pane | branch | PR | CI |
-|---|---|---|---|---|---|---|---|
-| 1 | #41 Store discount codes | - | {state41} | {pane41} | | | |
-| 2 | #42 Apply a code to the cart total | #41 | pending | | | | |
+| order | ticket | blocked by | state | pane | branch | PR |
+|---|---|---|---|---|---|---|
+| 1 | #41 Store discount codes | - | {state41} | {pane41} | | |
+| 2 | #42 Apply a code to the cart total | #41 | pending | | | |
 """
 
 STUB_HERDR = """#!/bin/sh
@@ -187,8 +189,8 @@ class RecordTest(LedgerTest):
         result = self.run_stack("record", "40", "41", "--pane", "slice-41", "--state", "running")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | | | |")
-        self.assertEqual(self.row(42), "| 2 | #42 Apply a code to the cart total | #41 | pending | | | | |")
+        self.assertEqual(self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | | |")
+        self.assertEqual(self.row(42), "| 2 | #42 Apply a code to the cart total | #41 | pending | | | |")
 
     def test_keeps_the_columns_it_is_not_given(self):
         self.write_ledger(state41="running", pane41="slice-41")
@@ -197,7 +199,7 @@ class RecordTest(LedgerTest):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | 41-store-codes | https://pr/7 | |"
+            self.row(41), "| 1 | #41 Store discount codes | - | running | slice-41 | 41-store-codes | https://pr/7 |"
         )
 
     def test_refuses_a_ticket_outside_the_ledger(self):
@@ -273,7 +275,7 @@ class WatchTest(LedgerTest):
 
         self.assertEqual(
             self.row(41),
-            "| 1 | #41 Store discount codes | - | pr-open | slice-41 | 41-store-codes | https://pr/7 | |",
+            "| 1 | #41 Store discount codes | - | pr-open | slice-41 | 41-store-codes | https://pr/7 |",
         )
         self.assertIn("#41 Store discount codes: pr-open https://pr/7", result.stdout)
         self.assertEqual(self.notifications(), [])
@@ -348,8 +350,8 @@ class WatchTest(LedgerTest):
 
 THREE_SLICES = """# Ledger epic #40
 
-| order | ticket | blocked by | state | pane | branch | PR | CI |
-|---|---|---|---|---|---|---|---|
+| order | ticket | blocked by | state | pane | branch | PR |
+|---|---|---|---|---|---|---|
 {rows}
 """
 TITLES = {41: "Store discount codes", 42: "Apply a code to the cart total", 43: "Integration and evidence"}
@@ -361,7 +363,7 @@ class ThreeSlicesTest(LedgerTest):
         for position, ticket in enumerate(TITLES, start=1):
             state, branch = slices.get(f"s{ticket}", ("pending", ""))
             pane = "" if state == "pending" else f"slice-{ticket}"
-            rows.append(f"| {position} | #{ticket} {TITLES[ticket]} | - | {state} | {pane} | {branch} | | |")
+            rows.append(f"| {position} | #{ticket} {TITLES[ticket]} | - | {state} | {pane} | {branch} | |")
         self.ledger.write_text(THREE_SLICES.format(rows="\n".join(rows)))
 
 
@@ -484,6 +486,8 @@ class WholeStackTest(ThreeSlicesTest):
         self.run_stack("watch", "40")
 
         self.assertEqual(len([n for n in self.notifications() if "open and green" in n]), 1)
+        for ticket in TITLES:
+            self.assertNotIn("| |", self.row(ticket))
 
 
 class StackDoneTest(ThreeSlicesTest):
