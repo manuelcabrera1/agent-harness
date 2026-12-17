@@ -1,10 +1,10 @@
+import contextlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "stack.py"
@@ -21,14 +21,21 @@ def issue(number, blocked_by=(), state="OPEN"):
     }
 
 
+def git_repo(path):
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    return path
+
+
 class PlanTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
-        self.ledger = self.home / ".claude" / "stack" / f"{EPIC}.md"
+        self.checkout = git_repo(self.home / "checkout")
+        self.ledger = self.checkout / ".git" / "stack" / f"{EPIC}.md"
 
-    def plan(self, *issues, command="plan"):
+    def plan(self, *issues, command="plan", cwd=None):
         epic = {"number": EPIC, "subIssues": {"nodes": [{"number": i["number"]} for i in issues]}}
         files = []
         for name, data in [("epic", epic)] + [(str(i["number"]), i) for i in issues]:
@@ -37,7 +44,8 @@ class PlanTest(unittest.TestCase):
             files.append(str(path))
         return subprocess.run(
             [sys.executable, str(SCRIPT), command, "--epic", *files],
-            env={**os.environ, "HOME": str(self.home)},
+            cwd=cwd or self.checkout,
+            env={**os.environ, "HOME": str(self.home), "GIT_CEILING_DIRECTORIES": str(self.home)},
             capture_output=True,
             text=True,
         )
@@ -71,6 +79,35 @@ class PlanTest(unittest.TestCase):
             ],
         )
         self.assertIn(str(self.ledger), result.stdout)
+
+    def test_keeps_the_ledger_in_the_checkout_git_dir_not_in_home(self):
+        result = self.plan(issue(1), issue(2, [1]))
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(self.ledger.exists())
+        self.assertFalse((self.home / ".claude").exists())
+
+    def test_from_a_linked_worktree_keeps_the_ledger_in_the_main_checkout(self):
+        git = ["git", "-C", str(self.checkout), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+        worktree = self.home / "worktree"
+        subprocess.run([*git, "worktree", "add", "-q", str(worktree)], check=True)
+
+        result = self.plan(issue(1), issue(2, [1]), cwd=worktree)
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(self.ledger.exists())
+
+    def test_outside_a_git_repo_fails_without_writing(self):
+        outside = self.home / "outside"
+        outside.mkdir()
+
+        result = self.plan(issue(1), issue(2, [1]), cwd=outside)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not in a git repo", result.stderr)
+        self.assertEqual(sorted(p.name for p in outside.iterdir()), [])
+        self.assertFalse((self.home / ".claude").exists())
 
     def test_check_shows_the_order_without_writing_the_ledger(self):
         result = self.plan(issue(2, [1]), issue(1), command="check")
@@ -135,8 +172,9 @@ class LedgerTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
-        self.stack = self.home / ".claude" / "stack"
-        self.stack.mkdir(parents=True)
+        self.checkout = git_repo(self.home / "checkout")
+        self.stack = self.checkout / ".git" / "stack"
+        self.stack.mkdir()
         self.ledger = self.stack / "40.md"
         self.status = self.stack / "40-status"
         self.agents = self.home / "agents"
@@ -160,7 +198,7 @@ class LedgerTest(unittest.TestCase):
 
     def run_stack(self, *args):
         return subprocess.run(
-            [sys.executable, str(SCRIPT), *args], env=self.env, capture_output=True, text=True
+            [sys.executable, str(SCRIPT), *args], cwd=self.checkout, env=self.env, capture_output=True, text=True
         )
 
     def row(self, ticket):
@@ -326,7 +364,7 @@ class WatchTest(LedgerTest):
         self.write_ledger(state41="ci-green", pane41="slice-41")
 
         result = subprocess.run(
-            [sys.executable, str(SCRIPT), "watch", "40"], env=self.env, capture_output=True, text=True, timeout=10
+            [sys.executable, str(SCRIPT), "watch", "40"], cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -616,7 +654,7 @@ class ConcurrentRecordTest(ThreeSlicesTest):
         self.addCleanup(sys.path.remove, str(SCRIPT.parent))
         import stack
 
-        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+        with contextlib.chdir(self.checkout):
             ledger = stack.Ledger(40)
             self.run_stack("record", "40", "43", "--state", "pending")
             ledger.record(41, state="pr-open")
