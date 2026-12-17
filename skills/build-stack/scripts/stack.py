@@ -7,6 +7,7 @@
   stack.py next <epic> --default-branch <b>   the slice to start, its position, base and next ticket
   stack.py turn <epic> <ticket> take [--wait] | release   queue for or give back the write turn
   stack.py watch <epic> [--once]   watch every started slice until something happens
+  stack.py clean <epic> [--wait]   delete the epic's state once every PR is merged
 
 STACK is <git common dir>/stack of the checkout it runs from: one per repo, shared by its linked
 worktrees and never committed. Run every command from the epic's checkout.
@@ -27,6 +28,10 @@ next starts a slice only once every slice before it in the ledger has a pushed P
 ci-green), and waits at a held slice until `record --state pending` resumes it. A re-run resumes
 without redoing finished slices. The write turn is a FIFO queue in
 STACK/<epic>-turn.json: its first ticket is the only agent writing to the checkout.
+
+clean deletes every STACK/<epic>.* and STACK/<epic>-* file once each ledger PR is merged, and
+otherwise exits 1 naming the rest; --wait polls until then, and stops at a slice without a PR
+or a PR closed unmerged.
 """
 
 import argparse
@@ -34,6 +39,7 @@ import contextlib
 import fcntl
 import heapq
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -117,6 +123,7 @@ COLUMNS = ["order", "ticket", "blocked by", "state", "pane", "branch", "PR"]
 SETTLED = {"idle", "done", "blocked"}
 PUSHED = {"pr-open", "ci-green"}
 POLL_SECONDS = 15
+MERGE_POLL_SECONDS = 300
 DRIFT_HEADER = "## Drift"
 
 
@@ -359,6 +366,33 @@ def take_turn(epic, ticket, wait):
     sys.exit(1)
 
 
+def pr_state(url):
+    if not url:
+        return None
+    result = subprocess.run(["gh", "pr", "view", url, "--json", "state"], capture_output=True, text=True)
+    return json.loads(result.stdout)["state"] if result.returncode == 0 else None
+
+
+def clean(epic, wait):
+    while True:
+        unmerged = [(row, state) for row in Ledger(epic).slices() if (state := pr_state(row["PR"])) != "MERGED"]
+        if not unmerged:
+            break
+        if not wait or any(state == "CLOSED" or not row["PR"] for row, state in unmerged):
+            for row, state in unmerged:
+                print(f"{row['ticket']}: {row['PR'] or 'no PR'} is {(state or 'unknown').lower()}")
+            print("state kept: not every PR is merged")
+            sys.exit(1)
+        time.sleep(MERGE_POLL_SECONDS)
+    directory = stack_dir()
+    for path in [*directory.glob(f"{epic}.*"), *directory.glob(f"{epic}-*")]:
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    print(f"stack #{epic} merged: its state is deleted")
+
+
 def watch(epic, once):
     while True:
         events = watch_once(epic)
@@ -394,6 +428,9 @@ def main():
     watcher = sub.add_parser("watch")
     watcher.add_argument("epic")
     watcher.add_argument("--once", action="store_true")
+    cleaner = sub.add_parser("clean")
+    cleaner.add_argument("epic")
+    cleaner.add_argument("--wait", action="store_true")
     args = parser.parse_args()
 
     if args.command == "record":
@@ -410,6 +447,9 @@ def main():
         return
     if args.command == "watch":
         watch(args.epic, args.once)
+        return
+    if args.command == "clean":
+        clean(args.epic, args.wait)
         return
 
     epic = load(args.epic)
