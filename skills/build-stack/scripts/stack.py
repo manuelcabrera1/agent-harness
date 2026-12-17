@@ -149,26 +149,33 @@ class Ledger:
     def slices(self):
         return [dict(zip(COLUMNS, c)) for c in map(self._cells, self.lines) if c]
 
-    def record(self, ticket, **values):
-        index = self._index(ticket)
-        if index is None:
-            raise SystemExit(f"stack.py: #{ticket} is not in {self.path}")
-        row = dict(zip(COLUMNS, self._cells(self.lines[index])))
-        row.update({k: v for k, v in values.items() if v is not None})
-        self.lines[index] = "|" + "|".join(f" {row[c]} " if row[c] else " " for c in COLUMNS) + "|"
-        self._save()
+    @contextlib.contextmanager
+    def _rewrite(self):
+        """watch, the orchestrator and babysit agents write the ledger at once: each write rereads
+        it under an exclusive lock, so it never saves over a row another process changed."""
+        with open(self.path.with_suffix(".lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.lines = self.path.read_text().splitlines()
+            yield
+            self.path.write_text("\n".join(self.lines) + "\n")
 
-    def _save(self):
-        self.path.write_text("\n".join(self.lines) + "\n")
+    def record(self, ticket, **values):
+        with self._rewrite():
+            index = self._index(ticket)
+            if index is None:
+                raise SystemExit(f"stack.py: #{ticket} is not in {self.path}")
+            row = dict(zip(COLUMNS, self._cells(self.lines[index])))
+            row.update({k: v for k, v in values.items() if v is not None})
+            self.lines[index] = "|" + "|".join(f" {row[c]} " if row[c] else " " for c in COLUMNS) + "|"
 
     def has_drift(self, line):
         return line in self.lines
 
     def add_drift(self, line):
-        if DRIFT_HEADER not in self.lines:
-            self.lines += ["", DRIFT_HEADER, ""]
-        self.lines.append(line)
-        self._save()
+        with self._rewrite():
+            if DRIFT_HEADER not in self.lines:
+                self.lines += ["", DRIFT_HEADER, ""]
+            self.lines.append(line)
 
 
 def read_drifts(epic, ticket):
