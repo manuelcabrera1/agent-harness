@@ -461,6 +461,31 @@ class TurnTest(ThreeSlicesTest):
         self.assertEqual(result.stdout, "turn: #43 Integration and evidence\n")
 
 
+class WholeStackTest(ThreeSlicesTest):
+    def test_three_slices_go_from_plan_to_one_green_stack(self):
+        self.write_slices()
+        base = "main"
+        for position, ticket in enumerate(TITLES, start=1):
+            start = self.run_stack("next", "40", "--default-branch", "main").stdout
+            self.assertIn(f"start: #{ticket} ", start)
+            self.assertIn(f"position: {position}/3\nbase: {base}\n", start)
+            self.assertEqual(self.run_stack("turn", "40", str(ticket), "take").returncode, 0)
+            self.run_stack("record", "40", str(ticket), "--pane", f"slice-{ticket}", "--state", "running")
+            self.agent(f"slice-{ticket}", "working", position)
+            base = f"{ticket}-branch"
+            self.write_status(ticket, f"branch: {base}\npr: https://pr/{ticket}\nstate: pr-open\n")
+            self.run_stack("watch", "40", "--once")
+
+        self.assertEqual(self.run_stack("next", "40", "--default-branch", "main").stdout.split(":")[0], "none")
+        for ticket in TITLES:
+            self.write_status(ticket, f"branch: {ticket}-branch\npr: https://pr/{ticket}\nstate: ci-green\n")
+        self.run_stack("watch", "40", "--once")
+        self.run_stack("watch", "40")
+        self.run_stack("watch", "40")
+
+        self.assertEqual(len([n for n in self.notifications() if "open and green" in n]), 1)
+
+
 class StackDoneTest(ThreeSlicesTest):
     def test_a_stack_all_green_is_notified_once(self):
         self.write_slices(**{f"s{t}": ("ci-green", f"{t}-branch") for t in TITLES})
