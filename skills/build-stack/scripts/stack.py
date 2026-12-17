@@ -2,17 +2,20 @@
 """Order an epic's slices, check the stack's structure and write its ledger.
 
   stack.py check --epic <epic.json> <sub-issue.json>...   print the slices in order
-  stack.py plan  --epic <epic.json> <sub-issue.json>...   the same, and write ~/.claude/stack/<epic>.md
+  stack.py plan  --epic <epic.json> <sub-issue.json>...   the same, and write STACK/<epic>.md
   stack.py record <epic> <ticket> [--pane] [--branch] [--pr] [--state]   update one slice's row
   stack.py next <epic> --default-branch <b>   the slice to start, its position, base and next ticket
   stack.py turn <epic> <ticket> take [--wait] | release   queue for or give back the write turn
   stack.py watch <epic> [--once]   watch every started slice until something happens
 
+STACK is <git common dir>/stack of the checkout it runs from: one per repo, shared by its linked
+worktrees and never committed. Run every command from the epic's checkout.
+
 Each file is the JSON the tracker's **read** operation prints. check and plan exit 1, listing every
 problem, when the structure fails. An existing ledger is never overwritten.
 
 watch reads each started slice's agent (`herdr agent get slice-<n>`) and its status file,
-~/.claude/stack/<epic>-status/<n>.md (`branch:`, `pr:`, `state:` or `blocked:` lines). It records
+STACK/<epic>-status/<n>.md (`branch:`, `pr:`, `state:` or `blocked:` lines). It records
 every milestone in the ledger, raises a herdr notification named after the slice's ticket when an
 agent settles with nothing to report or a slice is blocked, prints each event and exits. Once a
 slice's PR is open its agent settles on every CI event, so only herdr's question UI counts then.
@@ -23,7 +26,7 @@ under the ledger's `## Drift`, holds slice #<n> when it is still pending, and no
 next starts a slice only once every slice before it in the ledger has a pushed PR (pr-open or
 ci-green), and waits at a held slice until `record --state pending` resumes it. A re-run resumes
 without redoing finished slices. The write turn is a FIFO queue in
-~/.claude/stack/<epic>-turn.json: its first ticket is the only agent writing to the checkout.
+STACK/<epic>-turn.json: its first ticket is the only agent writing to the checkout.
 """
 
 import argparse
@@ -122,7 +125,12 @@ def ticket_number(cell):
 
 
 def stack_dir():
-    return Path.home() / ".claude" / "stack"
+    result = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise SystemExit("stack.py: run it from the epic's checkout: this directory is not in a git repo")
+    return Path(result.stdout.strip()) / "stack"
 
 
 class Ledger:
@@ -414,7 +422,7 @@ def main():
         print(f"{position}. #{number} {slices[number]['issue']['title']}")
     if args.command == "check":
         return
-    ledger = Path.home() / ".claude" / "stack" / f"{epic['number']}.md"
+    ledger = stack_dir() / f"{epic['number']}.md"
     if ledger.exists():
         print(f"ledger: {ledger} already exists, left untouched")
         return
