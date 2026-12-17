@@ -21,7 +21,7 @@ Keep a **ledger** across rounds: id, severity, axis, outcome (`fixed`, `decision
 
 ## 1. Scope
 
-Pin the change: the base sha, one diff command reused every round, and the paths it covers, untracked files included. Scope it to this session's changes as the config's `workflow.md` says (resolve it with `python3 <harness>/scripts/harness_config.py workflow.md`, `<harness>` being two levels above this skill's real directory; when it fails, stop and relay its message), so other agents' work stays out. When the change does not separate cleanly from unrelated edits, ask.
+Pin the change: the base sha, one diff command reused every round, and the paths it covers, untracked files included. Scope it to this session's changes as the config's `workflow.md` says (resolve it with `python3 <harness>/scripts/harness_config.py workflow.md`, `<harness>` being two levels above this skill's real directory; when it fails, stop and relay its message), so other agents' work stays out. When the caller names a base and a set of branches, as the evidence slice of a stack does, the change is all of them together with this session's work: pin that base and diff it against the workspace, limited to the paths of the named branches and this session's files. When the change does not separate cleanly from unrelated edits, ask.
 
 Record the size baseline: `git diff --shortstat <base>` plus the line count of untracked files in scope.
 
