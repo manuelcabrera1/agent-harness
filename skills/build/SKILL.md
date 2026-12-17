@@ -138,7 +138,21 @@ From the subagent's report and this conversation:
 
 ## 11. Babysit
 
-Invoke `babysit-pr` with the PR, right after the report. The build is done when the required checks are green on the PR's head; tell the user then. `babysit-pr` keeps watching the teammates' review after that.
+Babysitting watches the PR for days and asks the user before each reply to a teammate, so inside herdr (`HERDR_ENV` set) it runs in an **agent** of its own, which the user answers in its pane. In stack mode you already are that agent: babysit here, as outside herdr.
+
+**Inside herdr, outside stack mode**, right after the report:
+
+1. **Pane.** `herdr pane split $HERDR_PANE_ID --direction down --cwd <checkout> --no-focus`, take `.result.pane.pane_id`, and `herdr pane rename <pane> "babysit #<ticket> <ticket title>"`.
+2. **Agent.** `herdr agent start babysit-<ticket> --kind claude --pane <pane>`.
+3. **Brief.** Send it with `herdr agent prompt babysit-<ticket> "<brief>" --wait --until working`. It carries pointers, so the agent reads the PR's goal itself:
+
+   ```
+   /babysit-pr <PR url>. Read <handoff file> first: it is the PR's goal, so you can tell when a comment asks for more. The user answers you in this pane; tell them when the required checks are green on the PR's head.
+   ```
+
+4. Tell the user the pane `babysit #<ticket> <ticket title>` holds the babysitting, and end the build.
+
+**Outside herdr, or in stack mode**, invoke `babysit-pr` with the PR, right after the report. The build is done when the required checks are green on the PR's head; tell the user then. `babysit-pr` keeps watching the teammates' review after that.
 
 ## Stack mode
 
@@ -149,5 +163,5 @@ Invoke `babysit-pr` with the PR, right after the report. The build is done when 
 - **Branch.** `commit-split`'s branch stacks on the base: `but branch new <branch> --above <base>`, or a plain new branch when the base is the default branch.
 - **PR.** Ask `create-pr` for an unattended **intermediate PR** with the epic, the base, the position and the next ticket.
 - **Evidence slice.** The slice at the top, whose next ticket is `none`, proves the whole feature. Its tests are end to end. `review-loop` reviews the whole stack: pass it the default branch as its base and every slice's branch in the ledger, with this session's work, and as its intent the epic plus every slice's acceptance criteria and out of scope, read from the tracker, in place of step 1's. Ask `create-pr` for an unattended **evidence PR** instead of an intermediate one.
-- **Babysit.** Invoke `babysit-pr` with the epic and this ticket, so each fix waits for the stack's write turn.
-- **Status file.** It is how `build-stack` follows you: `key: value` lines it reads on its own. You write it, never the subagent. When the subagent's report brings the PR, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; each time `babysit-pr` sees the checks green, set `state: ci-green`. When a checkpoint's discussion changes the scope of a ticket higher in the stack, add `drift: #<n> <what changes>`, one line per ticket, and keep building your own slice: `build-stack` holds that slice and proposes the edit. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
+- **Babysit.** Invoke `babysit-pr` with the epic, this ticket, the ledger and the status file, so each fix waits for the stack's write turn and it sets `state: ci-green`.
+- **Status file.** It is how `build-stack` follows you: `key: value` lines it reads on its own. You write it, never the subagent. When the subagent's report brings the PR, write `branch: <branch>`, `pr: <url>` and `state: pr-open`; from then on `babysit-pr` sets `state: ci-green`. When a checkpoint's discussion changes the scope of a ticket higher in the stack, add `drift: #<n> <what changes>`, one line per ticket, and keep building your own slice: `build-stack` holds that slice and proposes the edit. When you cannot go on without someone outside this pane, write `blocked: <why>`: the user reads that reason in a notification. Delete that line once you go on.
