@@ -83,4 +83,4 @@ Done when `watch` prints `nothing to watch` and `next` prints `none:`.
 
 ## 9. End
 
-`watch` has raised the notification that the stack is open and green. Reply with each slice's PR in stack order, bottom first, its CI and the ledger's path. The stack stays open: merging it is the user's call.
+`watch` has raised the notification that the stack is open and green. Reply with each slice's PR in stack order, bottom first, and the ledger's path. The stack stays open: merging it is the user's call.

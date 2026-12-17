@@ -86,8 +86,8 @@ def topological_order(slices):
 
 LEDGER_HEADER = """# Ledger epic #{epic}
 
-| order | ticket | blocked by | state | pane | branch | PR | CI |
-|---|---|---|---|---|---|---|---|
+| order | ticket | blocked by | state | pane | branch | PR |
+|---|---|---|---|---|---|---|
 """
 
 
@@ -96,7 +96,7 @@ def render_ledger(epic, order, slices):
     for position, number in enumerate(order, start=1):
         issue = slices[number]["issue"]
         blocked = ", ".join(f"#{b}" for b in sorted(slices[number]["blockers"])) or "-"
-        rows.append(f"| {position} | #{number} {issue['title']} | {blocked} | pending | | | | |")
+        rows.append(f"| {position} | #{number} {issue['title']} | {blocked} | pending | | | |")
     return LEDGER_HEADER.format(epic=epic) + "\n".join(rows) + "\n"
 
 
@@ -110,7 +110,7 @@ def check_structure(issues):
     return problems, topological_order(slices), slices
 
 
-COLUMNS = ["order", "ticket", "blocked by", "state", "pane", "branch", "PR", "CI"]
+COLUMNS = ["order", "ticket", "blocked by", "state", "pane", "branch", "PR"]
 SETTLED = {"idle", "done", "blocked"}
 PUSHED = {"pr-open", "ci-green"}
 POLL_SECONDS = 15
